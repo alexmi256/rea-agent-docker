@@ -62,7 +62,12 @@ for t in fixture-aarch64.elf:linux-aarch64 \
 done
 
 section "ghidra: function and decompiler output"
-check_json "ghidra function main (x86_64)" '.evidence_id != null' \
+# 7.0.0 returns a retained summary for `rea function` (counts plus the full
+# Evidence held in REA's cache) unless `detail` asks otherwise, so the id sits in
+# `.summary`; `rea analyze` still answers with the document itself. Accept either
+# shape: the assertion is that the operation produced Evidence, not where it
+# printed the id.
+check_json "ghidra function main (x86_64)" '(.evidence_id // .summary.evidence_id) != null' \
     -- rea function "$TARGET" main --provider ghidra --json
 check "ghidra decompile main mentions the fixture strings" "reverse-me|checksum|printf" \
     -- rea decompile "$TARGET" main --provider ghidra --json

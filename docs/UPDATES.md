@@ -59,9 +59,9 @@ REA re-derives the expectations instead of relying on this document's memory.
 
 | which reference governs | components |
 | --- | --- |
-| **REA admits (exact)** | Ghidra, Hopper package + launcher digest (read from the vendor's signed feed), JDK major, binwalk, unblob, WABT, TShark, sigrok-cli, jadx-headless-mcp, pwntools, Wakaru |
+| **REA admits (exact)** | Ghidra, Hopper package + launcher digest (read from the vendor's signed feed), JDK major, binwalk, unblob, WABT, TShark, sigrok-cli, YARA, jadx-headless-mcp, mitmproxy, pwntools, Wakaru |
 | **REA floor only** | apktool (≥ 2.7.0 — we hold 2.x deliberately: 3.x changes the output layout) |
-| **no REA constraint** | ilspycmd (only has to be runnable), mitmproxy, pyelftools, unicorn, uv, supergateway, frida, playwright, Chrome, .NET, adb |
+| **no REA constraint** | ilspycmd (only has to be runnable), pyelftools, unicorn, uv, supergateway, frida, playwright, Chrome, .NET, adb |
 | **npm/GitHub latest** | rea-agents itself, Node.js (within REA's `engines` range), GitHub Actions majors |
 | **nothing to pin** | `ubuntu:24.04`, apt-installed tshark/capinfos/sigrok-cli/adb/openjdk/clang-cross — a rebuild picks up the current packages |
 
@@ -258,6 +258,8 @@ the version REA admits.
 | pwntools / pyelftools / unicorn | `PWTOOLS_VERSION` / `PYELFTOOLS_VERSION` / `UNICORN_VERSION` | one venv, `/opt/venvs/pwntools` | `REA_PWNTOOLS_PYTHON` | `static` |
 | TShark / capinfos | — (apt) | `apt-get install tshark` | `REA_TSHARK_COMMAND`, `REA_CAPINFOS_COMMAND` | `capture` |
 | sigrok-cli | — (apt) | `apt-get install sigrok-cli` | `REA_SIGROK_COMMAND` | `capture` |
+| yara | — (apt, REA wants 4.x) | `apt-get install yara` | `REA_YARA_COMMAND` | `tools` + `static` |
+| mitmproxy | `MITMPROXY_VERSION` | `pip install "mitmproxy==…"` into `/opt/venvs/mitmproxy` | its own `mitmdump` entrypoint (REA decodes its raw state natively) | `capture` |
 | adb | — (apt) | `apt-get install adb` | `REA_ADB_PATH` | `tools` |
 | ilspycmd | `ILSPYCMD_VERSION` | `dotnet tool install --tool-path` | `REA_ILSPY_CMD_PATH` | `static` |
 
@@ -463,8 +465,27 @@ passes when it cannot see upstream is worse than no check.
   fixed by bumping the pins, not by pinning the old URL harder; `make
   check-updates` reports it as `BEHIND-REA` the moment it happens.
 * **"Newer" and "admitted" can point in opposite directions.** jadx-headless-mcp
-  is the live example: we pin 0.7.1 because REA 6.8.0 admits 0.7.1, while npm
-  still only publishes 0.7.0. The checker reports that as fine, and it is.
+  is the live example: we pin 0.8.0 because REA 7.0.0's `JADX_RELEASE` admits
+  0.8.0, while npm still only publishes 0.7.0. The row therefore reads `ok` with
+  the pin *ahead* of the registry — that is expected, not a missed update.
+* **A gate can leave the remediation prose for a typed release constant.** 7.0.0
+  moved jadx (`src/android/JadxRelease.ts`) and mitmproxy
+  (`src/browser/history/CaptureProviderIdentities.ts`) out of
+  `CapabilityInventory.ts`, whose jadx sentence no longer names a version at all;
+  WABT had already become `${WABT_ACCEPTED_RANGE} (verified with ${WABT_VERSION})`
+  in `src/domain/wasm/wasmArtifact.ts`. A prose regex then matches nothing and
+  the row prints `ok` having verified nothing. The checker now reads the objects
+  and marks any gated row whose admission it cannot read `unknown`, so the next
+  relocation is visible instead of green.
+* **A release can turn "no `detail`" into a retained summary.** 7.0.0 defaults
+  every tool with a `detail` selector to a summary above the 32 KiB delivery
+  budget, and a managed/Android summary is counts by kind rather than a
+  declaration list. A harness that greps for member or class names then fails on
+  a healthy image. Ask for `--detail complete` wherever the check asserts on
+  content, and keep asserting the *result* rather than retreating to an exit
+  status. The same release made `inspect-analysis-view` demand the Evidence
+  document itself, so wrapping a whole result envelope (which 6.x accepted) is
+  now an invalid input.
 * **GHCR tags are per image.** There is no repo-wide `latest`; bumps add tags and
   leave old ones in place.
 * **The image size table drifts** with dependency changes — refresh it with

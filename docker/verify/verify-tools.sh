@@ -111,7 +111,8 @@ check "sigrok-cli"            "0\.7\.2"                -- sigrok-cli --version
 check "sigrok backend loads libsigrokdecode" "libsigrokdecode" -- bash -c "sigrok-cli --version 2>&1 | grep -i libsigrokdecode"
 
 section "capture / devices"
-check "mitmdump"              "12\.2\.3"               -- "$REA_MITMDUMP_COMMAND" --version
+check "mitmdump"              "12\.3\.1"               -- "$REA_MITMDUMP_COMMAND" --version
+check "yara"                  "4\."                    -- yara --version
 check "adb"                   "Android Debug Bridge|1\." -- adb version
 check "frida binding loads and sees the local device" "frida" -- bash -c "cd \"\$(npm root -g)/rea-agents\" && node -e 'const f=require(\"frida\");f.getLocalDevice().then(d=>console.log(\"frida local device:\",d.name))'"
 

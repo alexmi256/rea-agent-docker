@@ -27,8 +27,8 @@ single-engine image gives up.
 | Engine profile | `/usr/local/share/rea/engine` marker, `engine.env` content, the `rea` wrapper that injects it, and that the container **healthcheck** calls this image healthy (shallow and deep) |
 | Ghidra (images that carry it) | `doctor --provider ghidra` healthy; analysis of x86-64, AArch64, ARMv7, MIPS32 (BE + LE), RISC-V64, PowerPC and a Windows PE32+; `function`/`decompile`/`search`/`instructions` on the x86-64 fixture; a refusal of any ELF machine the release does not admit is reported as SKIP-with-reason, not failure |
 | Hopper (images that carry it) | `doctor --provider hopper` healthy (the launcher digest is the one the vendor's signed release feed authenticates); headless demo-mode analysis, decompilation and string search of the x86-64 fixture (private Xvfb display) |
-| Static | `inspect-binary-layout` (pwntools 4.15.0), `inspect-sqlite-database`-family routing, `inspect-managed-artifact`/`-members` (.NET + a real ilspycmd decompile), `inspect-evm-interface`, `analyze-javascript-application`, `import-reference-source`, zip-bundle `inspect-artifact`/`extract-artifact`, application-directory `analyze` |
-| Capture | `inspect-packet-capture` (tshark 4.2.2), signal decoding (sigrok-cli 0.7.2), `inspect-firmware-regions` (binwalk 3.1.0) + `extract-firmware` (unblob 26.6.4), web-network-capture for HAR and for a **live mitmdump 12.2.3 capture**, Chrome CDP target/page/screenshot, Playwright launch→click→DOM, PTY `capture-process` |
+| Static | `inspect-binary-layout` (pwntools 4.15.0), `inspect-sqlite-database`-family routing, `inspect-managed-artifact`/`-members` (.NET + a real ilspycmd decompile), `inspect-evm-interface`, `analyze-javascript-application`, `inspect-analysis-view` on its saved Evidence, `import-reference-source`, zip-bundle `inspect-artifact`/`extract-artifact`, application-directory `analyze`, and `inspect-yara-matches` (yara 4.5.0 scanning our own rule) |
+| Capture | `inspect-packet-capture` (tshark 4.2.2), signal decoding (sigrok-cli 0.7.2), `inspect-firmware-regions` (binwalk 3.1.0) + `extract-firmware` (unblob 26.6.4), web-network-capture for HAR and for a **live mitmdump 12.3.1 capture**, Chrome CDP target/page/screenshot, Playwright launch→click→DOM, PTY `capture-process` |
 | Clients | Frida device inventory, adb client/devices, Apktool launcher, JADX engine JAR, IDA registration templates, JEB endpoint, Hopper state directory |
 | MCP | real stdio handshake (`initialize` → `tools/list` → `tools/call`), an engine-free tool call, and on images with an engine a provider-backed `open_binary`/`analyze_function`/`close_binary`; the Streamable HTTP bridge initialising on `127.0.0.1:8811` |
 
@@ -41,13 +41,13 @@ implies — that is the point of the split:
 
 | Engine | Image | Passed | Failed | Skipped | Notable skips |
 | ------ | ----- | -----: | -----: | ------: | ------------- |
-| `all` | `rea-agent` | 121 | 0 | 3 | IDA/JEB (no licence configured), Apple-platform plist routing |
-| `ghidra` | `rea-agent-ghidra` | 109 | 0 | 8 | as above **+ the Hopper checks** (not in this image) |
-| `hopper` | `rea-agent-hopper` | 102 | 0 | 7 | as above **+ the Ghidra multi-arch checks** (not in this image) |
-| `ida` | `rea-agent-ida` | 94 | 0 | 11 | **all native analysis** (no engine bundled — register IDA to enable it), plus the `all` column's skips |
+| `all` | `rea-agent` | 123 | 0 | 3 | IDA/JEB (no licence configured), Apple-platform plist routing |
+| `ghidra` | `rea-agent-ghidra` | 111 | 0 | 8 | as above **+ the Hopper checks** (not in this image) |
+| `hopper` | `rea-agent-hopper` | 104 | 0 | 7 | as above **+ the Ghidra multi-arch checks** (not in this image) |
+| `ida` | `rea-agent-ida` | 96 | 0 | 11 | **all native analysis** (no engine bundled — register IDA to enable it), plus the `all` column's skips |
 
-Run ids for the 6.10.1 round: `20261120T091917Z` (all), `20261120T093113Z` (ghidra),
-`20261120T094300Z` (hopper), `20261120T094455Z` (ida) — full per-check logs in
+Run ids for the 7.0.0 round: `20261130T111124Z` (all), `20261130T112325Z` (ghidra),
+`20261130T113514Z` (hopper), `20261130T113709Z` (ida) — full per-check logs in
 `work/verify-reports/<run-id>/logs/`, summarised in
 [`docs/verify-engines.txt`](verify-engines.txt). Every image exited 0.
 
@@ -76,9 +76,9 @@ image after the engine split):
   `ida` → shallow `healthy`, deep reports
   `unhealthy: engine=ida but REA_IDA_MCP_CONFIG is not set`, which is the correct
   answer for an unconfigured, engine-less image.
-* `rea mcp` answers MCP `initialize` (server `rea 6.10.1`, protocol
-  `2025-06-18`, capabilities tools/completions/prompts) and advertises
-  **263 tools** on every image (the catalog does not depend on the engine).
+* `rea mcp` answers MCP `initialize` (server `rea 7.0.0`, protocol
+  `2025-06-18`, capabilities completions/prompts/resources/tools) and advertises
+  **274 tools** on every image (the catalog does not depend on the engine).
 * `ilspycmd 8.2.0.7535` runs (net6.0 app; the image sets
   `DOTNET_ROLL_FORWARD=Major`).
 * frida binding: `getLocalDevice()` → "Local System".
@@ -115,6 +115,92 @@ harness runs them for real rather than skipping:
 Their tooling (WABT 1.0.42, Node's built-in SQLite, TShark, sigrok-cli 0.7.2,
 frida 17.23.2) was already in the image, so no dependency changed for this —
 only `REA_VERSION`.
+
+## REA 7.0.0 (2026-11-30)
+
+`rea-agents` moved 6.10.1 → **7.0.0** (published 2026-11-30 04:45Z). npm `latest`
+and the GitHub releases agree (`gh api repos/morluto/rea/releases` → the
+`rea-agents-7.0.0` tag, no later release), so `make check-updates` reported
+`NEW REA` and the pin set was re-derived from the release rather than assumed. It
+ends at **0 actionable / 0 unverifiable**, with four `OUTDATED` rows that are
+upstream-only newer releases waiting for the next REA round by policy.
+
+**What moved — two admissions, and one capability the image shipped but never
+exercised.**
+
+* **jadx-headless-mcp 0.7.1 → 0.8.0.** 7.0.0's release notes name it ("use
+  jadx-headless-mcp 0.8.0 for the Android bridge"), but the *gate* moved: the
+  `CapabilityInventory` remediation sentence no longer names a version at all, and
+  the admitted release is now a typed constant — `JADX_RELEASE` in
+  `src/android/JadxRelease.ts`, which also publishes the `sha256` of the JAR REA
+  audited. The build verifies that digest (`JADX_MCP_SHA256`) instead of trusting
+  the release asset, and `rea doctor --provider jadx` reports the JAR healthy.
+* **mitmproxy 12.2.3 → 12.3.1.** `MITMPROXY_CAPTURE_PROVIDER_IDENTITY` in
+  `src/browser/history/CaptureProviderIdentities.ts` is the native-capture decoder
+  REA is verified against. The checker only compared mitmproxy with PyPI before,
+  so the row read `OUTDATED` with no REA column; it now reads that constant.
+* **YARA 4.x is a real admission.** 7.0.0 advertises `inspect_yara_matches`, which
+  runs a caller-supplied rule file through the host's `yara` command
+  (`REA_YARA_COMMAND` or PATH). The image has installed `yara` from apt since the
+  first release, but no check ever exercised it, so "shipped" was the only claim
+  that existed. The harness now scans the ELF fixture with a rule of its own and
+  asserts the reported match, and `verify-tools` asserts the banner.
+
+Unchanged, re-derived from the release rather than assumed: `engines.node`
+(`^22.23.4 || ^24.22.1 || >=26.12.1`, so Node stays 24.22.3 — Node 26.13.1 is the
+newest LTS line and is admitted, but 24 is the line REA's own verification is on),
+Ghidra 12.2 with Java 25 (`SUPPORTED_GHIDRA_VERSION` = 12.2,
+`ADMITTED_GHIDRA_MINOR_FLOOR` = 2, `SUPPORTED_GHIDRA_JAVA_MAJOR` = 25), Hopper
+6.6.3 (the vendor's signed feed did not move; launcher `4d789f44…`), binwalk
+3.1.0, unblob 26.6.4, WABT 1.0.42 (admitted range `>=1.0.42 <1.1.0`), pwntools
+4.15.0, apktool 2.12.1 and Wakaru 1.14.0 (`664fa067…`).
+
+**The catalog grew: 263 → 274 MCP tools, 217 CLI commands, 6 prompts; the bundled
+skill is still version 63** (274 tools inside it). Read from
+`rea doctor --json` in the image (`identity.catalog.counts`,
+`identity.expected_skill_version`) and from
+`/usr/local/lib/node_modules/rea-agents/skills/reverse-engineer-anything/SKILL.md`
+(`version: "63"`, `tool_count: 274`), not from the release notes. The installed
+client-side skill was resynced to the image's copy: SKILL.md and the four changed
+references 3-way merged with the 6.10.1 package as base, so this repository's
+local additions survive (the IoT-cloud route, the Android API-recovery pointer,
+the licence/keygen section and its reference).
+
+**7.0.0 answers with a retained summary unless `detail` asks otherwise, and three
+harness checks had to follow.** This is the release's headline breaking change:
+"on tools with a `detail` selector, omitting it can return a summary above the
+default 32 KiB delivery budget", and a managed/Android summary is counts by kind
+rather than a declaration list.
+
+* `inspect-managed-members` now returns that summary by default, so the member
+  check asks for `--detail complete` and keeps asserting that `License.Describe`
+  is in the inventory instead of loosening to an exit status.
+* `inspect-analysis-view` now requires the Evidence *document* in
+  `source.evidence`; the round-trip wrapped the whole `{summary, evidence_bundle,
+  delivery}` result envelope, which 7.0.0 rejects
+  (`source.evidence.evidence_id: missing_argument`). The analysis is now requested
+  with `--detail complete`, so the saved document is the Evidence the view
+  consumes.
+* `rea function` returns a retained summary too (id inside `.summary`), while
+  `rea analyze` still answers with the document at top level. The check accepts
+  either shape — `(.evidence_id // .summary.evidence_id) != null` — because the
+  assertion is that the operation produced Evidence, not where the id printed.
+
+One option name is the odd one out: `inspect-yara-matches` spells its rule-file
+option `--rule_paths` (snake_case) while the rest of the CLI moved to kebab-case;
+`rea inspect-yara-matches --help` inside the image is the authority.
+
+Everything else the release calls breaking is output shape this harness never
+asserts on: `details.format_failure` → `details.failure_kind` with a top-level
+`retry`, Android package/class summaries, `search_android_classes` defaulting to
+256 matches, the per-call reader allowances (`max_structure_bytes`,
+`max_table_rows`, …), camelCase CLI options now failing validation, and the
+GPU/SQLite/PCAP producer limits.
+
+Counts for the 7.0.0 round: **`all` 123/0/3 · `ghidra` 111/0/8 · `hopper`
+104/0/7 · `ida` 96/0/11** (passed/failed/skipped), every image exit 0. That is
+two checks more per image than 6.10.1 (the YARA tool and functional checks) and
+one renamed label (the JADX check no longer claims "java 21").
 
 ## REA 6.10.1 (2026-11-20)
 

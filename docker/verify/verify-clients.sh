@@ -25,7 +25,7 @@ check "adb device listing (no device attached is a valid answer)" "." \
     -- rea list-adb-devices --json
 check "apktool client inspection" "2\.|apktool" -- rea inspect-apktool-client --json
 check "apktool runs as a launcher"  "2\."          -- apktool --version
-check "jadx engine jar loads under java 21" "." \
+check "jadx engine jar loads under the bundled JDK" "." \
     -- bash -c "java -cp \"$REA_JADX_MCP_JAR\" -version 2>&1 | head -3"
 
 section "IDA provider (bring your own install + licence)"

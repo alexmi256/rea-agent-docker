@@ -34,8 +34,8 @@ FROM ubuntu:24.04 AS rea-agent
 ARG DEBIAN_FRONTEND=noninteractive
 
 # --- pinned upstream versions ------------------------------------------------
-ARG REA_VERSION=6.10.1
-# REA 6.10 keeps 6.9's engines.node range (^22.23.4 || ^24.22.1 || >=26.12.1),
+ARG REA_VERSION=7.0.0
+# REA 7.0 keeps 6.10's engines.node range (^22.23.4 || ^24.22.1 || >=26.12.1),
 # so the runtime stays on the 24.x line; 24.22.3 is the current patch there.
 ARG NODE_VERSION=24.22.3
 # REA declares frida as an optional dependency (JS instrumentation). npm 11
@@ -63,11 +63,17 @@ ARG HOPPER_DEB_SHA1=4a37e279e2c80ac289c5c4ee8a584ab19edcb8fc
 ARG HOPPER_DEB_BYTES=35749278
 ARG HOPPER_LAUNCHER_SHA256=4d789f449865d27bd823f0e40d41f0dc999187c7ac87360526773032f6976475
 ARG WABT_VERSION=1.0.42
-ARG JADX_MCP_VERSION=0.7.1
+# REA 7.0.0 moved the jadx admission out of the CapabilityInventory prose and
+# into a typed release constant: src/android/JadxRelease.ts pins 0.8.0 with the
+# digest below, which is what `rea doctor --provider jadx` hands the user.
+ARG JADX_MCP_VERSION=0.8.0
+ARG JADX_MCP_SHA256=4b9a01c23845c123c217840182d2b5f2c26a7ca20dec3d08810b310fc80a2372
 ARG APKTOOL_VERSION=2.12.1
 ARG UNBLOB_VERSION=26.6.4
 ARG UNBLOB_PYTHON_VERSION=3.12
-ARG MITMPROXY_VERSION=12.2.3
+# REA 7.0.0's native mitmproxy capture decoder is verified against 12.3.1
+# (MITMPROXY_CAPTURE_PROVIDER_IDENTITY in src/browser/history/).
+ARG MITMPROXY_VERSION=12.3.1
 ARG PWNDBG_TAG=2026.09.15
 ARG PWNDBG_COMMIT=55596aa676a2756efb8d67034f31675170eabe48
 ARG PWTOOLS_VERSION=4.15.0
@@ -228,6 +234,7 @@ RUN --mount=type=cache,target=/var/cache/rea-dl,sharing=locked \
     jar="jadx-headless-mcp-${JADX_MCP_VERSION}-all.jar"; \
     [ -f "$jar" ] || curl -fsSLo "$jar" \
       "https://github.com/1013503897/jadx-headless-mcp/releases/download/v${JADX_MCP_VERSION}/${jar}"; \
+    echo "${JADX_MCP_SHA256}  ${jar}" | sha256sum -c -; \
     install -m 0644 "$jar" "/opt/jadx/${jar}"; \
     ls -l "/opt/jadx/${jar}"
 

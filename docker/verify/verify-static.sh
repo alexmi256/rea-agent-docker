@@ -71,8 +71,11 @@ DLL="$FIX/dotnet-app/bin/Release/net8.0/VerifyLib.dll"
 if [ -s "$DLL" ]; then
     check_rea "managed artifact identity" inspect-managed-artifact "VerifyLib|ILOnly|Managed" \
         -- "$DLL" --json
+    # 7.0.0 returns a retained *summary* when `detail` is omitted, and a managed
+    # member summary is counts by kind rather than a declaration list. Ask for
+    # the complete document, which is the shape this check asserts on.
     check_rea "managed members include License.Describe" inspect-managed-members "Describe|License" \
-        -- "$DLL" --json
+        -- "$DLL" --detail complete --json
     check "ilspycmd decompiles the fixture assembly" "class|License" \
         -- "$REA_ILSPY_CMD_PATH" -t VerifyLib.License "$DLL"
 else
@@ -93,7 +96,10 @@ if [ -d "$FIX/jsapp/src" ]; then
         -- "$FIX/jsapp" --json
     # Round-trip the saved Evidence the way REA's own CLI guide does:
     #   evidence -> projected summary view -> inspect-analysis-view
-    if rea analyze-javascript-application "$FIX/jsapp" --json >"$FIX/app-evidence.json" 2>/dev/null; then
+    # 7.0.0's view input wants the Evidence document itself, and an analysis
+    # result is a retained summary unless `detail` says otherwise, so ask for the
+    # complete document here rather than wrapping the summary envelope.
+    if rea analyze-javascript-application "$FIX/jsapp" --detail complete --json >"$FIX/app-evidence.json" 2>/dev/null; then
         if jq -c '{source: {kind: "inline", evidence: .}, view: {kind: "summary"}}' \
              "$FIX/app-evidence.json" >"$FIX/app-view.json" 2>/dev/null; then
             check_rea "analysis view projection of saved evidence" inspect-analysis-view "." \
@@ -144,6 +150,35 @@ fi
 section "historical source import"
 if [ -d "$FIX/jsapp/src" ]; then
     check_rea "reference source import" import-reference-source "." -- "$FIX/jsapp/src" --json
+fi
+
+section "YARA rule scanning (7.0.0 capability)"
+# REA 7.0.0 advertises `inspect_yara_matches`: caller-supplied rule files run by
+# the installed `yara` command (REA_YARA_COMMAND or PATH). The image has shipped
+# yara from apt since the beginning but never exercised it, so this is the first
+# real proof the capability works. Rules are written here rather than committed:
+# REA bundles none, and the assertion is that OUR rule fires on the fixture.
+if [ -s "$FIX/fixture-x86_64.elf" ]; then
+    cat >"$FIX/verify.yar" <<'YAR'
+rule rea_verify_elf
+{
+    meta:
+        purpose = "rea-agent-docker harness"
+    strings:
+        $magic = "ELF"
+    condition:
+        $magic
+}
+YAR
+    # 7.0.0 spells this option --rule_paths (snake_case, unlike its kebab-case
+    # siblings); `rea inspect-yara-matches --help` is the authority.
+    check_rea_json "yara matches a local rule file" inspect-yara-matches \
+        '(.normalized_result.matches | length) > 0
+         and any(.normalized_result.matches[]; .rule == "rea_verify_elf")
+         and (.normalized_result.coverage.matched_rules >= 1)' \
+        -- "$FIX/fixture-x86_64.elf" --rule_paths "$FIX/verify.yar" --json
+else
+    _skip "yara rule scan" "fixture missing"
 fi
 
 section "families added in REA 6.5.0"

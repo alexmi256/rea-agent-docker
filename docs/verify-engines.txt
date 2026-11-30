@@ -1,52 +1,47 @@
 # Per-engine verification sweep (full harness, one run per engine image)
 #
 # Command: scripts/verify-all-engines.sh
-# Date:    2026-11-21T09:48:01Z (sweep started 2026-11-21T09:22:22Z)
-# REA:     6.10.1 (rea-agents npm release; 263 MCP tools, matching the bundled skill v63)
-# Images:  rea-agent / -ghidra / -hopper / -ida, linux/amd64, built by scripts/build-all.sh
+# Date:    2026-11-30T11:38:49Z (sweep started 2026-11-30T11:11:24Z)
+# REA:     7.0.0 (rea-agents npm release; 274 MCP tools, matching the bundled skill v63)
+# Images:  rea-agent / -ghidra / -hopper / -ida, linux/amd64, built by scripts/build.sh
 # Result:  0 failures on all four (every skip is conditional and listed below)
 #
-# This is a Hopper feed re-pin round: no REA move. `rea-agents` 6.10.1 (published
-# 2026-11-20) is still both the newest npm release and the newest GitHub tag, so
-# REA_VERSION, Node 24.22.3, Ghidra 12.2, JDK 25 and every helper pin are
-# unchanged, and the images keep the 6.10.1-linux-amd64 tag.
+# This is the REA 7.0.0 round: `rea-agents` moved 6.10.1 -> 7.0.0 (published
+# 2026-11-30 04:45Z), so the pin set was re-derived from the release and both
+# hard admissions it moved were applied: jadx-headless-mcp 0.7.1 -> 0.8.0 (now a
+# typed JADX_RELEASE constant that also publishes the JAR digest the build
+# verifies) and mitmproxy 12.2.3 -> 12.3.1 (the build REA's native capture
+# decoder is verified against). Ghidra 12.2 / Java 25, Hopper 6.6.3 (launcher
+# 4d789f44...), binwalk 3.1.0, unblob 26.6.4, WABT 1.0.42, pwntools 4.15.0,
+# apktool 2.12.1 and Wakaru 1.14.0 (664fa067...) did not move.
 #
-# The trigger was the vendor's publisher-signed Hopper feed. Its Ubuntu/Mint row
-# moved 6.6.2 -> 6.6.3 (published 2026-11-20 17:41 UTC, changelog "Fixes issues
-# with package signature") and `main_exe_hash` moved 226800f1... -> 4d789f44... -
-# the digest REA authenticates. The previous pin was therefore already wrong:
-# REA refuses a launcher that is not the feed's current hash, and the build layer
-# refuses when the feed's row no longer matches the pin.
+# 7.0.0 also advertises `inspect_yara_matches`, which needs a `yara` command on
+# the host. The image had shipped yara 4.5.0 from apt since the first release but
+# nothing had ever exercised it, so this round adds both a banner check and a
+# functional one: the harness scans its own ELF fixture with a rule it writes and
+# asserts the reported match, coverage and rule name.
 #
-# The four pins were re-derived from the feed and then verified against the
-# package, not against the feed's own claim: Hopper-6.6.3-Linux-demo.deb
-# (35,749,278 bytes, sha1 4a37e279...) carries a detached PGP signature that
-# verifies under the vendor key whose primary fingerprint is
-# 7C2D73BAFAF5B9A710A69DA1A26DF815099B1BCD (REA's HOPPER_LINUX_PRIMARY_FINGERPRINT),
-# and opt/hopper/bin/Hopper hashed out of the unpacked package is 4d789f44...,
-# matching the feed's main_exe_hash. The build re-checks all four against the
-# live feed, verifies bytes + SHA-1, hashes the installed launcher, and bakes the
-# signed evidence under /home/rea/.cache/rea/hopper-releases/4d789f44.../ so
-# admission also holds offline.
-#
-# Counts are identical to the 6.10.1 round on every image (121/109/102/94
-# passed), the expected result for a package swap that adds no capability.
+# Counts are two checks higher than the 6.10.1 round on every image - exactly the
+# two YARA checks - and the `rea function` check now accepts 7.0.0's retained
+# summary shape (`(.evidence_id // .summary.evidence_id)`), which is why the
+# ghidra-bearing images no longer fail it.
 #
 # NOTE: the `platform:` line in each run is redacted to 'Linux x86_64' - the
-# exact kernel/host string was removed before publishing this repo. Nothing
-# else in these summaries was altered.
+# exact kernel/host string was removed before publishing this repo. ANSI colour
+# escapes were stripped from this file. Nothing else in these summaries was
+# altered.
 
 
 ==============================================================
-=== verifying engine: all  (ghcr.io/alexmi256/rea-agent:6.10.1-linux-amd64)
+=== verifying engine: all  (ghcr.io/alexmi256/rea-agent:7.0.0-linux-amd64)
 ==============================================================
-running harness in ghcr.io/alexmi256/rea-agent:6.10.1-linux-amd64 as 10000:10000
+running harness in ghcr.io/alexmi256/rea-agent:7.0.0-linux-amd64 as 10000:10000
 [rea-agent] loaded overrides from /etc/rea/rea.env
 [rea-agent] engine profile: all
-[rea-agent] ready: rea 6.10.1 | node v24.22.3 | user rea
-[1mrea-agent verification[0m  run=20261121T092222Z  out=/work/verify-reports/20261121T092222Z
+[rea-agent] ready: rea 7.0.0 | node v24.22.3 | user rea
+rea-agent verification  run=20261130T111124Z  out=/work/verify-reports/20261130T111124Z
 
-[1m== fixtures ==[0m
+== fixtures ==
 building C fixtures in /tmp/rea-verify/fixtures
   + fixture-x86_64.elf
   + fixture-aarch64.elf (aarch64)
@@ -76,219 +71,223 @@ building C fixtures in /tmp/rea-verify/fixtures
   dotnet:     0 Warning(s)
   dotnet:     0 Error(s)
   dotnet: 
-  dotnet: Time Elapsed 00:00:02.06
+  dotnet: Time Elapsed 00:00:02.04
   + dotnet-app/bin/Release/net8.0/VerifyLib.dll
 fixtures ready in /tmp/rea-verify/fixtures
 
-[1m== runtime ==[0m
-  [32mPASS[0m node version
-  [32mPASS[0m npm present
-  [32mPASS[0m rea version
-  [32mPASS[0m rea providers (no bundled engine)
+== runtime ==
+  PASS node version
+  PASS npm present
+  PASS rea version
+  PASS rea providers (no bundled engine)
 
-[1m== engine profile ==[0m
-  [32mPASS[0m declared engine
-  [32mPASS[0m engine env file
-  [32mPASS[0m rea wrapper injects engine env
-  [32mPASS[0m rea wrapper is the engine-injecting shell script
+== engine profile ==
+  PASS declared engine
+  PASS engine env file
+  PASS rea wrapper injects engine env
+  PASS rea wrapper is the engine-injecting shell script
 
-[1m== container healthcheck ==[0m
-  [32mPASS[0m healthcheck reports healthy
-  [32mPASS[0m healthcheck (deep) reports healthy
+== container healthcheck ==
+  PASS healthcheck reports healthy
+  PASS healthcheck (deep) reports healthy
 
-[1m== analysis engines ==[0m
-  [32mPASS[0m java runtime
-  [32mPASS[0m javac present
-  [32mPASS[0m ghidra analyzeHeadless executable
-  [32mPASS[0m ghidra native decompiler (linux_x86_64)
-  [32mPASS[0m hopper launcher executable
-  [32mPASS[0m hopper shared libraries resolve (0 = none missing)
-  [32mPASS[0m hopper launcher digest is the demo REA's feed admits
-  [32mPASS[0m xvfb present
-  [32mPASS[0m IDA mount point
-  [32mPASS[0m IDA licence placement helpers
+== analysis engines ==
+  PASS java runtime
+  PASS javac present
+  PASS ghidra analyzeHeadless executable
+  PASS ghidra native decompiler (linux_x86_64)
+  PASS hopper launcher executable
+  PASS hopper shared libraries resolve (0 = none missing)
+  PASS hopper launcher digest is the demo REA's feed admits
+  PASS xvfb present
+  PASS IDA mount point
+  PASS IDA licence placement helpers
 
-[1m== static analysis helpers ==[0m
-  [32mPASS[0m pwntools venv python
-  [32mPASS[0m wabt 1.0.42
-  [32mPASS[0m jadx headless MCP jar
-  [32mPASS[0m jadx jar is a runnable archive
-  [32mPASS[0m apktool launcher
-  [32mPASS[0m dotnet sdk
-  [32mPASS[0m ilspycmd
+== static analysis helpers ==
+  PASS pwntools venv python
+  PASS wabt 1.0.42
+  PASS jadx headless MCP jar
+  PASS jadx jar is a runnable archive
+  PASS apktool launcher
+  PASS dotnet sdk
+  PASS ilspycmd
 
-[1m== javascript source recovery (Wakaru) ==[0m
-  [32mPASS[0m REA_WAKARU_COMMAND is absolute
-  [32mPASS[0m wakaru binary is a real file, readable and executable
-  [32mPASS[0m wakaru banner in the form REA parses
-  [32mPASS[0m wakaru digest is REA's audited build
-  [32mPASS[0m util-linux prlimit (REA's resource limiter)
+== javascript source recovery (Wakaru) ==
+  PASS REA_WAKARU_COMMAND is absolute
+  PASS wakaru binary is a real file, readable and executable
+  PASS wakaru banner in the form REA parses
+  PASS wakaru digest is REA's audited build
+  PASS util-linux prlimit (REA's resource limiter)
 
-[1m== firmware / packet / signal ==[0m
-  [32mPASS[0m binwalk
-  [32mPASS[0m unblob
-  [32mPASS[0m tshark
-  [32mPASS[0m capinfos
-  [32mPASS[0m sigrok-cli
-  [32mPASS[0m sigrok backend loads libsigrokdecode
+== firmware / packet / signal ==
+  PASS binwalk
+  PASS unblob
+  PASS tshark
+  PASS capinfos
+  PASS sigrok-cli
+  PASS sigrok backend loads libsigrokdecode
 
-[1m== capture / devices ==[0m
-  [32mPASS[0m mitmdump
-  [32mPASS[0m adb
-  [32mPASS[0m frida binding loads and sees the local device
+== capture / devices ==
+  PASS mitmdump
+  PASS yara
+  PASS adb
+  PASS frida binding loads and sees the local device
 
-[1m== debuggers and arch emulation ==[0m
-  [32mPASS[0m gdb
-  [32mPASS[0m gdb-multiarch
-  [32mPASS[0m gdb sources pwndbg
-  [32mPASS[0m qemu-user-static
-  [32mPASS[0m wine
+== debuggers and arch emulation ==
+  PASS gdb
+  PASS gdb-multiarch
+  PASS gdb sources pwndbg
+  PASS qemu-user-static
+  PASS wine
 
-[1m== browsers ==[0m
-  [32mPASS[0m google-chrome
-  [32mPASS[0m playwright chromium
+== browsers ==
+  PASS google-chrome
+  PASS playwright chromium
 
-[1m== provider readiness ==[0m
-  [32mPASS[0m doctor: ghidra
-  [32mPASS[0m doctor: hopper
+== provider readiness ==
+  PASS doctor: ghidra
+  PASS doctor: hopper
 
-[1m== ghidra: architecture coverage (multi-arch is the point) ==[0m
-  [32mPASS[0m ghidra analyze linux-x86_64
-  [32mPASS[0m ghidra search linux-aarch64 finds fixture string
-  [32mPASS[0m ghidra search linux-armv7 finds fixture string
-  [32mPASS[0m ghidra search linux-mips32-be finds fixture string
-  [32mPASS[0m ghidra search linux-mips32-le finds fixture string
-  [32mPASS[0m ghidra search linux-riscv64 finds fixture string
-  [32mPASS[0m ghidra search linux-powerpc finds fixture string
-  [32mPASS[0m ghidra search windows-pe-x64 finds fixture string
+== ghidra: architecture coverage (multi-arch is the point) ==
+  PASS ghidra analyze linux-x86_64
+  PASS ghidra search linux-aarch64 finds fixture string
+  PASS ghidra search linux-armv7 finds fixture string
+  PASS ghidra search linux-mips32-be finds fixture string
+  PASS ghidra search linux-mips32-le finds fixture string
+  PASS ghidra search linux-riscv64 finds fixture string
+  PASS ghidra search linux-powerpc finds fixture string
+  PASS ghidra search windows-pe-x64 finds fixture string
 
-[1m== ghidra: function and decompiler output ==[0m
-  [32mPASS[0m ghidra function main (x86_64)
-  [32mPASS[0m ghidra decompile main mentions the fixture strings
-  [32mPASS[0m ghidra decompile aarch64 main
-  [32mPASS[0m ghidra decompile mips32 main
-  [32mPASS[0m ghidra instructions of main
+== ghidra: function and decompiler output ==
+  PASS ghidra function main (x86_64)
+  PASS ghidra decompile main mentions the fixture strings
+  PASS ghidra decompile aarch64 main
+  PASS ghidra decompile mips32 main
+  PASS ghidra instructions of main
 
-[1m== hopper: headless demo analysis ==[0m
-  [32mPASS[0m hopper analyze x86_64
-  [32mPASS[0m hopper decompile main
-  [32mPASS[0m hopper string search
+== hopper: headless demo analysis ==
+  PASS hopper analyze x86_64
+  PASS hopper decompile main
+  PASS hopper string search
 
-[1m== provider capabilities ==[0m
-  [32mPASS[0m providers listing
-  [32mPASS[0m capabilities listing
+== provider capabilities ==
+  PASS providers listing
+  PASS capabilities listing
 
-[1m== ELF layout (pwntools 4.15.0) ==[0m
-  [32mPASS[0m binary layout: sections and main symbol
+== ELF layout (pwntools 4.15.0) ==
+  PASS binary layout: sections and main symbol
 
-[1m== artifact inspection ==[0m
-  [32mPASS[0m rea analyze on an application directory
-  [32mPASS[0m inspect-artifact on a zip bundle
-  [32mPASS[0m extract-artifact on a zip bundle
-  [32mPASS[0m extracted files exist under the reported output_root
+== artifact inspection ==
+  PASS rea analyze on an application directory
+  PASS inspect-artifact on a zip bundle
+  PASS extract-artifact on a zip bundle
+  PASS extracted files exist under the reported output_root
 
-[1m== Apple static formats (platform-scoped in REA) ==[0m
-  [33mSKIP[0m plist decode - REA routes plists through the Apple composite provider (unavailable on Linux for this input)
+== Apple static formats (platform-scoped in REA) ==
+  SKIP plist decode - REA routes plists through the Apple composite provider (unavailable on Linux for this input)
 
-[1m== managed code (.NET / ilspycmd) ==[0m
-  [32mPASS[0m managed artifact identity
-  [32mPASS[0m managed members include License.Describe
-  [32mPASS[0m ilspycmd decompiles the fixture assembly
+== managed code (.NET / ilspycmd) ==
+  PASS managed artifact identity
+  PASS managed members include License.Describe
+  PASS ilspycmd decompiles the fixture assembly
 
-[1m== EVM bytecode ==[0m
-  [32mPASS[0m evm interface selectors
+== EVM bytecode ==
+  PASS evm interface selectors
 
-[1m== JavaScript / Electron application graph ==[0m
-  [32mPASS[0m js application graph
-  [32mPASS[0m analysis view projection of saved evidence
+== JavaScript / Electron application graph ==
+  PASS js application graph
+  PASS analysis view projection of saved evidence
 
-[1m== JavaScript source recovery (Wakaru) ==[0m
-  [32mPASS[0m js recovery: provider is Wakaru
-  [32mPASS[0m js recovery: reported version
-  [32mPASS[0m js recovery: completed with no failures
-  [32mPASS[0m js recovery: bundle decompiled into a module
-  [32mPASS[0m js recovery: REA fingerprinted the audited Wakaru build
-  [32mPASS[0m js recovery: published module file is non-empty
-  [32mPASS[0m js recovery: evidence keeps its limitations
-  [32mPASS[0m analysis of the recovered module tree
+== JavaScript source recovery (Wakaru) ==
+  PASS js recovery: provider is Wakaru
+  PASS js recovery: reported version
+  PASS js recovery: completed with no failures
+  PASS js recovery: bundle decompiled into a module
+  PASS js recovery: REA fingerprinted the audited Wakaru build
+  PASS js recovery: published module file is non-empty
+  PASS js recovery: evidence keeps its limitations
+  PASS analysis of the recovered module tree
 
-[1m== historical source import ==[0m
-  [32mPASS[0m reference source import
+== historical source import ==
+  PASS reference source import
 
-[1m== families added in REA 6.5.0 ==[0m
-  [32mPASS[0m sqlite schema + row sample
-  [32mPASS[0m wasm artifact: imports/exports and WAT
-  [32mPASS[0m go-binary metadata probe
+== YARA rule scanning (7.0.0 capability) ==
+  PASS yara matches a local rule file
 
-[1m== firmware (binwalk 3.1.x + unblob 26.6.x) ==[0m
-  [32mPASS[0m firmware regions (binwalk)
-  [32mPASS[0m firmware extraction (unblob)
+== families added in REA 6.5.0 ==
+  PASS sqlite schema + row sample
+  PASS wasm artifact: imports/exports and WAT
+  PASS go-binary metadata probe
 
-[1m== HTTP captures ==[0m
-  [32mPASS[0m HAR 1.2 capture
-  [32mPASS[0m native mitmproxy capture decode
+== firmware (binwalk 3.1.x + unblob 26.6.x) ==
+  PASS firmware regions (binwalk)
+  PASS firmware extraction (unblob)
 
-[1m== browser: CDP observation ==[0m
-  [32mPASS[0m browser target discovery (CDP)
-  [32mPASS[0m browser page capture (DOM/scripts)
-  [32mPASS[0m browser screenshot capture
+== HTTP captures ==
+  PASS HAR 1.2 capture
+  PASS native mitmproxy capture decode
 
-[1m== browser: Playwright scenario ==[0m
-  [32mPASS[0m playwright launch + click + DOM capture
+== browser: CDP observation ==
+  PASS browser target discovery (CDP)
+  PASS browser page capture (DOM/scripts)
+  PASS browser screenshot capture
 
-[1m== process behaviour capture (native PTY) ==[0m
-  [32mPASS[0m pty process capture
+== browser: Playwright scenario ==
+  PASS playwright launch + click + DOM capture
 
-[1m== packet captures (tshark 4.x) ==[0m
-  [32mPASS[0m pcap client inspection
-  [32mPASS[0m pcap capture: udp fields
-  [32mPASS[0m pcap summary
+== process behaviour capture (native PTY) ==
+  PASS pty process capture
 
-[1m== recorded signals (sigrok-cli 0.7.2 + libsigrokdecode) ==[0m
-  [32mPASS[0m sigrok decoder inventory
-  [32mPASS[0m vcd UART decode
+== packet captures (tshark 4.x) ==
+  PASS pcap client inspection
+  PASS pcap capture: udp fields
+  PASS pcap summary
 
-[1m== Frida (JS instrumentation) ==[0m
-  [32mPASS[0m frida binding resolves from REA
-  [32mPASS[0m rea frida device inventory
+== recorded signals (sigrok-cli 0.7.2 + libsigrokdecode) ==
+  PASS sigrok decoder inventory
+  PASS vcd UART decode
 
-[1m== Android: adb + Apktool + JADX engine ==[0m
-  [32mPASS[0m adb client inspection
-  [32mPASS[0m adb device listing (no device attached is a valid answer)
-  [32mPASS[0m apktool client inspection
-  [32mPASS[0m apktool runs as a launcher
-  [32mPASS[0m jadx engine jar loads under java 21
+== Frida (JS instrumentation) ==
+  PASS frida binding resolves from REA
+  PASS rea frida device inventory
 
-[1m== IDA provider (bring your own install + licence) ==[0m
-  [33mSKIP[0m ida doctor - REA_IDA_MCP_CONFIG not set (see docs/BYO-LICENSES.md)
-  [32mPASS[0m ida registration templates present
-  [32mPASS[0m IDADIR mount
+== Android: adb + Apktool + JADX engine ==
+  PASS adb client inspection
+  PASS adb device listing (no device attached is a valid answer)
+  PASS apktool client inspection
+  PASS apktool runs as a launcher
+  PASS jadx engine jar loads under the bundled JDK
 
-[1m== JEB provider (bring your own licence) ==[0m
-  [33mSKIP[0m jeb client - REA_JEB_MCP_URL not set (bring your own JEB)
+== IDA provider (bring your own install + licence) ==
+  SKIP ida doctor - REA_IDA_MCP_CONFIG not set (see docs/BYO-LICENSES.md)
+  PASS ida registration templates present
+  PASS IDADIR mount
 
-[1m== Hopper licence/state layout ==[0m
-  [32mPASS[0m hopper application-support dir
+== JEB provider (bring your own licence) ==
+  SKIP jeb client - REA_JEB_MCP_URL not set (bring your own JEB)
 
-[1m== import-export / comparison surface ==[0m
-  [32mPASS[0m compare command rejects identical artefacts cleanly
+== Hopper licence/state layout ==
+  PASS hopper application-support dir
 
-[1m== MCP over stdio (docker exec / subprocess) ==[0m
-  [32mPASS[0m mcp initialize + tools/list (263 tools)
-  [32mPASS[0m mcp tools/call: engine-free tool returned data
-  [32mPASS[0m mcp open_binary via ghidra
-  [32mPASS[0m mcp analyze_function via ghidra
+== import-export / comparison surface ==
+  PASS compare command rejects identical artefacts cleanly
 
-[1m== MCP over Streamable HTTP (supergateway bridge) ==[0m
-  [32mPASS[0m http bridge initialize (serverInfo over SSE)
+== MCP over stdio (docker exec / subprocess) ==
+  PASS mcp initialize + tools/list (274 tools)
+  PASS mcp tools/call: engine-free tool returned data
+  PASS mcp open_binary via ghidra
+  PASS mcp analyze_function via ghidra
+
+== MCP over Streamable HTTP (supergateway bridge) ==
+  PASS http bridge initialize (serverInfo over SSE)
 rea-agent verification
-run:       20261121T092222Z
-date:      2026-11-21T09:34:19Z
-image:     ghcr.io/alexmi256/rea-agent:6.10.1-linux-amd64
+run:       20261130T111124Z
+date:      2026-11-30T11:23:24Z
+image:     ghcr.io/alexmi256/rea-agent:7.0.0-linux-amd64
 platform:  Linux x86_64 (kernel string redacted for publication)
 node:      v24.22.3
-rea:       6.10.1
-passed:    121
+rea:       7.0.0
+passed:    123
 failed:    0
 skipped:   3
 
@@ -297,280 +296,19 @@ skipped checks:
   - ida doctor
   - jeb client
 
-[1mreport: /work/verify-reports/20261121T092222Z[0m
-passed=121 failed=0 skipped=3
+report: /work/verify-reports/20261130T111124Z
+passed=123 failed=0 skipped=3
 
 ==============================================================
-=== verifying engine: ghidra  (ghcr.io/alexmi256/rea-agent-ghidra:6.10.1-linux-amd64)
+=== verifying engine: ghidra  (ghcr.io/alexmi256/rea-agent-ghidra:7.0.0-linux-amd64)
 ==============================================================
-running harness in ghcr.io/alexmi256/rea-agent-ghidra:6.10.1-linux-amd64 as 10000:10000
+running harness in ghcr.io/alexmi256/rea-agent-ghidra:7.0.0-linux-amd64 as 10000:10000
 [rea-agent] loaded overrides from /etc/rea/rea.env
 [rea-agent] engine profile: ghidra
-[rea-agent] ready: rea 6.10.1 | node v24.22.3 | user rea
-[1mrea-agent verification[0m  run=20261121T093420Z  out=/work/verify-reports/20261121T093420Z
+[rea-agent] ready: rea 7.0.0 | node v24.22.3 | user rea
+rea-agent verification  run=20261130T112325Z  out=/work/verify-reports/20261130T112325Z
 
-[1m== fixtures ==[0m
-building C fixtures in /tmp/rea-verify/fixtures
-  + fixture-x86_64.elf
-  + fixture-aarch64.elf (aarch64)
-  + fixture-armv7.elf (arm)
-  + fixture-mips.elf (big-endian MIPS32)
-  + fixture-mipsel.elf (little-endian MIPS32)
-  + fixture-riscv64.elf (riscv64)
-  + fixture-ppc.elf (PowerPC)
-  + fixture-win64.exe (PE32+)
-  + module.wasm
-  + fixture.sqlite
-  + session.har
-  + Info.plist
-  + jsapp/
-  + jsbundle/bundle.min.js
-  + www/index.html
-  + fixture.pcap
-  + uart.vcd
-  + firmware.bin
-  + runtime.hex
-  + process-scenario.json, browser-scenario.json
-  + bundle.zip
-  dotnet: Restore succeeded.
-  dotnet: 
-  dotnet: 
-  dotnet: Build succeeded.
-  dotnet:     0 Warning(s)
-  dotnet:     0 Error(s)
-  dotnet: 
-  dotnet: Time Elapsed 00:00:02.05
-  + dotnet-app/bin/Release/net8.0/VerifyLib.dll
-fixtures ready in /tmp/rea-verify/fixtures
-
-[1m== runtime ==[0m
-  [32mPASS[0m node version
-  [32mPASS[0m npm present
-  [32mPASS[0m rea version
-  [32mPASS[0m rea providers
-
-[1m== engine profile ==[0m
-  [32mPASS[0m declared engine
-  [32mPASS[0m engine env file
-  [32mPASS[0m rea wrapper injects engine env
-  [32mPASS[0m rea wrapper is the engine-injecting shell script
-
-[1m== container healthcheck ==[0m
-  [32mPASS[0m healthcheck reports healthy
-  [32mPASS[0m healthcheck (deep) reports healthy
-
-[1m== analysis engines ==[0m
-  [32mPASS[0m java runtime
-  [32mPASS[0m javac present
-  [32mPASS[0m ghidra analyzeHeadless executable
-  [32mPASS[0m ghidra native decompiler (linux_x86_64)
-  [33mSKIP[0m hopper installation - not in this image (engine: ghidra)
-
-[1m== static analysis helpers ==[0m
-  [32mPASS[0m pwntools venv python
-  [32mPASS[0m wabt 1.0.42
-  [32mPASS[0m jadx headless MCP jar
-  [32mPASS[0m jadx jar is a runnable archive
-  [32mPASS[0m apktool launcher
-  [32mPASS[0m dotnet sdk
-  [32mPASS[0m ilspycmd
-
-[1m== javascript source recovery (Wakaru) ==[0m
-  [32mPASS[0m REA_WAKARU_COMMAND is absolute
-  [32mPASS[0m wakaru binary is a real file, readable and executable
-  [32mPASS[0m wakaru banner in the form REA parses
-  [32mPASS[0m wakaru digest is REA's audited build
-  [32mPASS[0m util-linux prlimit (REA's resource limiter)
-
-[1m== firmware / packet / signal ==[0m
-  [32mPASS[0m binwalk
-  [32mPASS[0m unblob
-  [32mPASS[0m tshark
-  [32mPASS[0m capinfos
-  [32mPASS[0m sigrok-cli
-  [32mPASS[0m sigrok backend loads libsigrokdecode
-
-[1m== capture / devices ==[0m
-  [32mPASS[0m mitmdump
-  [32mPASS[0m adb
-  [32mPASS[0m frida binding loads and sees the local device
-
-[1m== debuggers and arch emulation ==[0m
-  [32mPASS[0m gdb
-  [32mPASS[0m gdb-multiarch
-  [32mPASS[0m gdb sources pwndbg
-  [32mPASS[0m qemu-user-static
-  [32mPASS[0m wine
-
-[1m== browsers ==[0m
-  [32mPASS[0m google-chrome
-  [32mPASS[0m playwright chromium
-
-[1m== provider readiness ==[0m
-  [32mPASS[0m doctor: ghidra
-  [33mSKIP[0m doctor: hopper - Hopper not in this image (engine: ghidra)
-
-[1m== ghidra: architecture coverage (multi-arch is the point) ==[0m
-  [32mPASS[0m ghidra analyze linux-x86_64
-  [32mPASS[0m ghidra search linux-aarch64 finds fixture string
-  [32mPASS[0m ghidra search linux-armv7 finds fixture string
-  [32mPASS[0m ghidra search linux-mips32-be finds fixture string
-  [32mPASS[0m ghidra search linux-mips32-le finds fixture string
-  [32mPASS[0m ghidra search linux-riscv64 finds fixture string
-  [32mPASS[0m ghidra search linux-powerpc finds fixture string
-  [32mPASS[0m ghidra search windows-pe-x64 finds fixture string
-
-[1m== ghidra: function and decompiler output ==[0m
-  [32mPASS[0m ghidra function main (x86_64)
-  [32mPASS[0m ghidra decompile main mentions the fixture strings
-  [32mPASS[0m ghidra decompile aarch64 main
-  [32mPASS[0m ghidra decompile mips32 main
-  [32mPASS[0m ghidra instructions of main
-
-[1m== hopper: headless demo analysis ==[0m
-  [33mSKIP[0m hopper analysis - Hopper not in this image (engine: ghidra)
-
-[1m== provider capabilities ==[0m
-  [32mPASS[0m providers listing
-  [32mPASS[0m capabilities listing
-
-[1m== ELF layout (pwntools 4.15.0) ==[0m
-  [32mPASS[0m binary layout: sections and main symbol
-
-[1m== artifact inspection ==[0m
-  [32mPASS[0m rea analyze on an application directory
-  [32mPASS[0m inspect-artifact on a zip bundle
-  [32mPASS[0m extract-artifact on a zip bundle
-  [32mPASS[0m extracted files exist under the reported output_root
-
-[1m== Apple static formats (platform-scoped in REA) ==[0m
-  [33mSKIP[0m plist decode - REA routes plists through the Apple composite provider (unavailable on Linux for this input)
-
-[1m== managed code (.NET / ilspycmd) ==[0m
-  [32mPASS[0m managed artifact identity
-  [32mPASS[0m managed members include License.Describe
-  [32mPASS[0m ilspycmd decompiles the fixture assembly
-
-[1m== EVM bytecode ==[0m
-  [32mPASS[0m evm interface selectors
-
-[1m== JavaScript / Electron application graph ==[0m
-  [32mPASS[0m js application graph
-  [32mPASS[0m analysis view projection of saved evidence
-
-[1m== JavaScript source recovery (Wakaru) ==[0m
-  [32mPASS[0m js recovery: provider is Wakaru
-  [32mPASS[0m js recovery: reported version
-  [32mPASS[0m js recovery: completed with no failures
-  [32mPASS[0m js recovery: bundle decompiled into a module
-  [32mPASS[0m js recovery: REA fingerprinted the audited Wakaru build
-  [32mPASS[0m js recovery: published module file is non-empty
-  [32mPASS[0m js recovery: evidence keeps its limitations
-  [32mPASS[0m analysis of the recovered module tree
-
-[1m== historical source import ==[0m
-  [32mPASS[0m reference source import
-
-[1m== families added in REA 6.5.0 ==[0m
-  [32mPASS[0m sqlite schema + row sample
-  [32mPASS[0m wasm artifact: imports/exports and WAT
-  [32mPASS[0m go-binary metadata probe
-
-[1m== firmware (binwalk 3.1.x + unblob 26.6.x) ==[0m
-  [32mPASS[0m firmware regions (binwalk)
-  [32mPASS[0m firmware extraction (unblob)
-
-[1m== HTTP captures ==[0m
-  [32mPASS[0m HAR 1.2 capture
-  [32mPASS[0m native mitmproxy capture decode
-
-[1m== browser: CDP observation ==[0m
-  [32mPASS[0m browser target discovery (CDP)
-  [32mPASS[0m browser page capture (DOM/scripts)
-  [32mPASS[0m browser screenshot capture
-
-[1m== browser: Playwright scenario ==[0m
-  [32mPASS[0m playwright launch + click + DOM capture
-
-[1m== process behaviour capture (native PTY) ==[0m
-  [32mPASS[0m pty process capture
-
-[1m== packet captures (tshark 4.x) ==[0m
-  [32mPASS[0m pcap client inspection
-  [32mPASS[0m pcap capture: udp fields
-  [32mPASS[0m pcap summary
-
-[1m== recorded signals (sigrok-cli 0.7.2 + libsigrokdecode) ==[0m
-  [32mPASS[0m sigrok decoder inventory
-  [32mPASS[0m vcd UART decode
-
-[1m== Frida (JS instrumentation) ==[0m
-  [32mPASS[0m frida binding resolves from REA
-  [32mPASS[0m rea frida device inventory
-
-[1m== Android: adb + Apktool + JADX engine ==[0m
-  [32mPASS[0m adb client inspection
-  [32mPASS[0m adb device listing (no device attached is a valid answer)
-  [32mPASS[0m apktool client inspection
-  [32mPASS[0m apktool runs as a launcher
-  [32mPASS[0m jadx engine jar loads under java 21
-
-[1m== IDA provider (bring your own install + licence) ==[0m
-  [33mSKIP[0m ida doctor - REA_IDA_MCP_CONFIG not set (see docs/BYO-LICENSES.md)
-  [32mPASS[0m ida registration templates present
-  [33mSKIP[0m IDADIR mount - not in this image (engine: ghidra)
-
-[1m== JEB provider (bring your own licence) ==[0m
-  [33mSKIP[0m jeb client - REA_JEB_MCP_URL not set (bring your own JEB)
-
-[1m== Hopper licence/state layout ==[0m
-  [33mSKIP[0m hopper application-support dir - not in this image (engine: ghidra)
-
-[1m== import-export / comparison surface ==[0m
-  [32mPASS[0m compare command rejects identical artefacts cleanly
-
-[1m== MCP over stdio (docker exec / subprocess) ==[0m
-  [32mPASS[0m mcp initialize + tools/list (263 tools)
-  [32mPASS[0m mcp tools/call: engine-free tool returned data
-  [32mPASS[0m mcp open_binary via ghidra
-  [32mPASS[0m mcp analyze_function via ghidra
-
-[1m== MCP over Streamable HTTP (supergateway bridge) ==[0m
-  [32mPASS[0m http bridge initialize (serverInfo over SSE)
-rea-agent verification
-run:       20261121T093420Z
-date:      2026-11-21T09:46:05Z
-image:     ghcr.io/alexmi256/rea-agent-ghidra:6.10.1-linux-amd64
-platform:  Linux x86_64 (kernel string redacted for publication)
-node:      v24.22.3
-rea:       6.10.1
-passed:    109
-failed:    0
-skipped:   8
-
-skipped checks:
-  - hopper installation
-  - doctor: hopper
-  - hopper analysis
-  - plist decode
-  - ida doctor
-  - IDADIR mount
-  - jeb client
-  - hopper application-support dir
-
-[1mreport: /work/verify-reports/20261121T093420Z[0m
-passed=109 failed=0 skipped=8
-
-==============================================================
-=== verifying engine: hopper  (ghcr.io/alexmi256/rea-agent-hopper:6.10.1-linux-amd64)
-==============================================================
-running harness in ghcr.io/alexmi256/rea-agent-hopper:6.10.1-linux-amd64 as 10000:10000
-[rea-agent] loaded overrides from /etc/rea/rea.env
-[rea-agent] engine profile: hopper
-[rea-agent] ready: rea 6.10.1 | node v24.22.3 | user rea
-[1mrea-agent verification[0m  run=20261121T094606Z  out=/work/verify-reports/20261121T094606Z
-
-[1m== fixtures ==[0m
+== fixtures ==
 building C fixtures in /tmp/rea-verify/fixtures
   + fixture-x86_64.elf
   + fixture-aarch64.elf (aarch64)
@@ -604,225 +342,238 @@ building C fixtures in /tmp/rea-verify/fixtures
   + dotnet-app/bin/Release/net8.0/VerifyLib.dll
 fixtures ready in /tmp/rea-verify/fixtures
 
-[1m== runtime ==[0m
-  [32mPASS[0m node version
-  [32mPASS[0m npm present
-  [32mPASS[0m rea version
-  [32mPASS[0m rea providers
+== runtime ==
+  PASS node version
+  PASS npm present
+  PASS rea version
+  PASS rea providers
 
-[1m== engine profile ==[0m
-  [32mPASS[0m declared engine
-  [32mPASS[0m engine env file
-  [32mPASS[0m rea wrapper injects engine env
-  [32mPASS[0m rea wrapper is the engine-injecting shell script
+== engine profile ==
+  PASS declared engine
+  PASS engine env file
+  PASS rea wrapper injects engine env
+  PASS rea wrapper is the engine-injecting shell script
 
-[1m== container healthcheck ==[0m
-  [32mPASS[0m healthcheck reports healthy
-  [32mPASS[0m healthcheck (deep) reports healthy
+== container healthcheck ==
+  PASS healthcheck reports healthy
+  PASS healthcheck (deep) reports healthy
 
-[1m== analysis engines ==[0m
-  [32mPASS[0m java runtime
-  [32mPASS[0m javac present
-  [33mSKIP[0m ghidra installation - not in this image (engine: hopper)
-  [32mPASS[0m hopper launcher executable
-  [32mPASS[0m hopper shared libraries resolve (0 = none missing)
-  [32mPASS[0m hopper launcher digest is the demo REA's feed admits
-  [32mPASS[0m xvfb present
+== analysis engines ==
+  PASS java runtime
+  PASS javac present
+  PASS ghidra analyzeHeadless executable
+  PASS ghidra native decompiler (linux_x86_64)
+  SKIP hopper installation - not in this image (engine: ghidra)
 
-[1m== static analysis helpers ==[0m
-  [32mPASS[0m pwntools venv python
-  [32mPASS[0m wabt 1.0.42
-  [32mPASS[0m jadx headless MCP jar
-  [32mPASS[0m jadx jar is a runnable archive
-  [32mPASS[0m apktool launcher
-  [32mPASS[0m dotnet sdk
-  [32mPASS[0m ilspycmd
+== static analysis helpers ==
+  PASS pwntools venv python
+  PASS wabt 1.0.42
+  PASS jadx headless MCP jar
+  PASS jadx jar is a runnable archive
+  PASS apktool launcher
+  PASS dotnet sdk
+  PASS ilspycmd
 
-[1m== javascript source recovery (Wakaru) ==[0m
-  [32mPASS[0m REA_WAKARU_COMMAND is absolute
-  [32mPASS[0m wakaru binary is a real file, readable and executable
-  [32mPASS[0m wakaru banner in the form REA parses
-  [32mPASS[0m wakaru digest is REA's audited build
-  [32mPASS[0m util-linux prlimit (REA's resource limiter)
+== javascript source recovery (Wakaru) ==
+  PASS REA_WAKARU_COMMAND is absolute
+  PASS wakaru binary is a real file, readable and executable
+  PASS wakaru banner in the form REA parses
+  PASS wakaru digest is REA's audited build
+  PASS util-linux prlimit (REA's resource limiter)
 
-[1m== firmware / packet / signal ==[0m
-  [32mPASS[0m binwalk
-  [32mPASS[0m unblob
-  [32mPASS[0m tshark
-  [32mPASS[0m capinfos
-  [32mPASS[0m sigrok-cli
-  [32mPASS[0m sigrok backend loads libsigrokdecode
+== firmware / packet / signal ==
+  PASS binwalk
+  PASS unblob
+  PASS tshark
+  PASS capinfos
+  PASS sigrok-cli
+  PASS sigrok backend loads libsigrokdecode
 
-[1m== capture / devices ==[0m
-  [32mPASS[0m mitmdump
-  [32mPASS[0m adb
-  [32mPASS[0m frida binding loads and sees the local device
+== capture / devices ==
+  PASS mitmdump
+  PASS yara
+  PASS adb
+  PASS frida binding loads and sees the local device
 
-[1m== debuggers and arch emulation ==[0m
-  [32mPASS[0m gdb
-  [32mPASS[0m gdb-multiarch
-  [32mPASS[0m gdb sources pwndbg
-  [32mPASS[0m qemu-user-static
-  [32mPASS[0m wine
+== debuggers and arch emulation ==
+  PASS gdb
+  PASS gdb-multiarch
+  PASS gdb sources pwndbg
+  PASS qemu-user-static
+  PASS wine
 
-[1m== browsers ==[0m
-  [32mPASS[0m google-chrome
-  [32mPASS[0m playwright chromium
+== browsers ==
+  PASS google-chrome
+  PASS playwright chromium
 
-[1m== provider readiness ==[0m
-  [33mSKIP[0m doctor: ghidra - not in this image (engine: hopper)
-  [32mPASS[0m doctor: hopper
+== provider readiness ==
+  PASS doctor: ghidra
+  SKIP doctor: hopper - Hopper not in this image (engine: ghidra)
 
-[1m== ghidra: architecture coverage (multi-arch is the point) ==[0m
-  [33mSKIP[0m ghidra analysis - not in this image (engine: hopper)
+== ghidra: architecture coverage (multi-arch is the point) ==
+  PASS ghidra analyze linux-x86_64
+  PASS ghidra search linux-aarch64 finds fixture string
+  PASS ghidra search linux-armv7 finds fixture string
+  PASS ghidra search linux-mips32-be finds fixture string
+  PASS ghidra search linux-mips32-le finds fixture string
+  PASS ghidra search linux-riscv64 finds fixture string
+  PASS ghidra search linux-powerpc finds fixture string
+  PASS ghidra search windows-pe-x64 finds fixture string
 
-[1m== hopper: headless demo analysis ==[0m
-  [32mPASS[0m hopper analyze x86_64
-  [32mPASS[0m hopper decompile main
-  [32mPASS[0m hopper string search
+== ghidra: function and decompiler output ==
+  PASS ghidra function main (x86_64)
+  PASS ghidra decompile main mentions the fixture strings
+  PASS ghidra decompile aarch64 main
+  PASS ghidra decompile mips32 main
+  PASS ghidra instructions of main
 
-[1m== provider capabilities ==[0m
-  [32mPASS[0m providers listing
-  [32mPASS[0m capabilities listing
+== hopper: headless demo analysis ==
+  SKIP hopper analysis - Hopper not in this image (engine: ghidra)
 
-[1m== ELF layout (pwntools 4.15.0) ==[0m
-  [32mPASS[0m binary layout: sections and main symbol
+== provider capabilities ==
+  PASS providers listing
+  PASS capabilities listing
 
-[1m== artifact inspection ==[0m
-  [32mPASS[0m rea analyze on an application directory
-  [32mPASS[0m inspect-artifact on a zip bundle
-  [32mPASS[0m extract-artifact on a zip bundle
-  [32mPASS[0m extracted files exist under the reported output_root
+== ELF layout (pwntools 4.15.0) ==
+  PASS binary layout: sections and main symbol
 
-[1m== Apple static formats (platform-scoped in REA) ==[0m
-  [33mSKIP[0m plist decode - REA routes plists through the Apple composite provider (unavailable on Linux for this input)
+== artifact inspection ==
+  PASS rea analyze on an application directory
+  PASS inspect-artifact on a zip bundle
+  PASS extract-artifact on a zip bundle
+  PASS extracted files exist under the reported output_root
 
-[1m== managed code (.NET / ilspycmd) ==[0m
-  [32mPASS[0m managed artifact identity
-  [32mPASS[0m managed members include License.Describe
-  [32mPASS[0m ilspycmd decompiles the fixture assembly
+== Apple static formats (platform-scoped in REA) ==
+  SKIP plist decode - REA routes plists through the Apple composite provider (unavailable on Linux for this input)
 
-[1m== EVM bytecode ==[0m
-  [32mPASS[0m evm interface selectors
+== managed code (.NET / ilspycmd) ==
+  PASS managed artifact identity
+  PASS managed members include License.Describe
+  PASS ilspycmd decompiles the fixture assembly
 
-[1m== JavaScript / Electron application graph ==[0m
-  [32mPASS[0m js application graph
-  [32mPASS[0m analysis view projection of saved evidence
+== EVM bytecode ==
+  PASS evm interface selectors
 
-[1m== JavaScript source recovery (Wakaru) ==[0m
-  [32mPASS[0m js recovery: provider is Wakaru
-  [32mPASS[0m js recovery: reported version
-  [32mPASS[0m js recovery: completed with no failures
-  [32mPASS[0m js recovery: bundle decompiled into a module
-  [32mPASS[0m js recovery: REA fingerprinted the audited Wakaru build
-  [32mPASS[0m js recovery: published module file is non-empty
-  [32mPASS[0m js recovery: evidence keeps its limitations
-  [32mPASS[0m analysis of the recovered module tree
+== JavaScript / Electron application graph ==
+  PASS js application graph
+  PASS analysis view projection of saved evidence
 
-[1m== historical source import ==[0m
-  [32mPASS[0m reference source import
+== JavaScript source recovery (Wakaru) ==
+  PASS js recovery: provider is Wakaru
+  PASS js recovery: reported version
+  PASS js recovery: completed with no failures
+  PASS js recovery: bundle decompiled into a module
+  PASS js recovery: REA fingerprinted the audited Wakaru build
+  PASS js recovery: published module file is non-empty
+  PASS js recovery: evidence keeps its limitations
+  PASS analysis of the recovered module tree
 
-[1m== families added in REA 6.5.0 ==[0m
-  [32mPASS[0m sqlite schema + row sample
-  [32mPASS[0m wasm artifact: imports/exports and WAT
-  [32mPASS[0m go-binary metadata probe
+== historical source import ==
+  PASS reference source import
 
-[1m== firmware (binwalk 3.1.x + unblob 26.6.x) ==[0m
-  [32mPASS[0m firmware regions (binwalk)
-  [32mPASS[0m firmware extraction (unblob)
+== YARA rule scanning (7.0.0 capability) ==
+  PASS yara matches a local rule file
 
-[1m== HTTP captures ==[0m
-  [32mPASS[0m HAR 1.2 capture
-  [32mPASS[0m native mitmproxy capture decode
+== families added in REA 6.5.0 ==
+  PASS sqlite schema + row sample
+  PASS wasm artifact: imports/exports and WAT
+  PASS go-binary metadata probe
 
-[1m== browser: CDP observation ==[0m
-  [32mPASS[0m browser target discovery (CDP)
-  [32mPASS[0m browser page capture (DOM/scripts)
-  [32mPASS[0m browser screenshot capture
+== firmware (binwalk 3.1.x + unblob 26.6.x) ==
+  PASS firmware regions (binwalk)
+  PASS firmware extraction (unblob)
 
-[1m== browser: Playwright scenario ==[0m
-  [32mPASS[0m playwright launch + click + DOM capture
+== HTTP captures ==
+  PASS HAR 1.2 capture
+  PASS native mitmproxy capture decode
 
-[1m== process behaviour capture (native PTY) ==[0m
-  [32mPASS[0m pty process capture
+== browser: CDP observation ==
+  PASS browser target discovery (CDP)
+  PASS browser page capture (DOM/scripts)
+  PASS browser screenshot capture
 
-[1m== packet captures (tshark 4.x) ==[0m
-  [32mPASS[0m pcap client inspection
-  [32mPASS[0m pcap capture: udp fields
-  [32mPASS[0m pcap summary
+== browser: Playwright scenario ==
+  PASS playwright launch + click + DOM capture
 
-[1m== recorded signals (sigrok-cli 0.7.2 + libsigrokdecode) ==[0m
-  [32mPASS[0m sigrok decoder inventory
-  [32mPASS[0m vcd UART decode
+== process behaviour capture (native PTY) ==
+  PASS pty process capture
 
-[1m== Frida (JS instrumentation) ==[0m
-  [32mPASS[0m frida binding resolves from REA
-  [32mPASS[0m rea frida device inventory
+== packet captures (tshark 4.x) ==
+  PASS pcap client inspection
+  PASS pcap capture: udp fields
+  PASS pcap summary
 
-[1m== Android: adb + Apktool + JADX engine ==[0m
-  [32mPASS[0m adb client inspection
-  [32mPASS[0m adb device listing (no device attached is a valid answer)
-  [32mPASS[0m apktool client inspection
-  [32mPASS[0m apktool runs as a launcher
-  [32mPASS[0m jadx engine jar loads under java 21
+== recorded signals (sigrok-cli 0.7.2 + libsigrokdecode) ==
+  PASS sigrok decoder inventory
+  PASS vcd UART decode
 
-[1m== IDA provider (bring your own install + licence) ==[0m
-  [33mSKIP[0m ida doctor - REA_IDA_MCP_CONFIG not set (see docs/BYO-LICENSES.md)
-  [32mPASS[0m ida registration templates present
-  [33mSKIP[0m IDADIR mount - not in this image (engine: hopper)
+== Frida (JS instrumentation) ==
+  PASS frida binding resolves from REA
+  PASS rea frida device inventory
 
-[1m== JEB provider (bring your own licence) ==[0m
-  [33mSKIP[0m jeb client - REA_JEB_MCP_URL not set (bring your own JEB)
+== Android: adb + Apktool + JADX engine ==
+  PASS adb client inspection
+  PASS adb device listing (no device attached is a valid answer)
+  PASS apktool client inspection
+  PASS apktool runs as a launcher
+  PASS jadx engine jar loads under the bundled JDK
 
-[1m== Hopper licence/state layout ==[0m
-  [32mPASS[0m hopper application-support dir
+== IDA provider (bring your own install + licence) ==
+  SKIP ida doctor - REA_IDA_MCP_CONFIG not set (see docs/BYO-LICENSES.md)
+  PASS ida registration templates present
+  SKIP IDADIR mount - not in this image (engine: ghidra)
 
-[1m== import-export / comparison surface ==[0m
-  [32mPASS[0m compare command rejects identical artefacts cleanly
+== JEB provider (bring your own licence) ==
+  SKIP jeb client - REA_JEB_MCP_URL not set (bring your own JEB)
 
-[1m== MCP over stdio (docker exec / subprocess) ==[0m
-  [32mPASS[0m mcp initialize + tools/list (263 tools)
-  [32mPASS[0m mcp tools/call: engine-free tool returned data
-  [32mPASS[0m mcp open_binary via hopper
-  [32mPASS[0m mcp analyze_function via hopper
+== Hopper licence/state layout ==
+  SKIP hopper application-support dir - not in this image (engine: ghidra)
 
-[1m== MCP over Streamable HTTP (supergateway bridge) ==[0m
-  [32mPASS[0m http bridge initialize (serverInfo over SSE)
+== import-export / comparison surface ==
+  PASS compare command rejects identical artefacts cleanly
+
+== MCP over stdio (docker exec / subprocess) ==
+  PASS mcp initialize + tools/list (274 tools)
+  PASS mcp tools/call: engine-free tool returned data
+  PASS mcp open_binary via ghidra
+  PASS mcp analyze_function via ghidra
+
+== MCP over Streamable HTTP (supergateway bridge) ==
+  PASS http bridge initialize (serverInfo over SSE)
 rea-agent verification
-run:       20261121T094606Z
-date:      2026-11-21T09:48:00Z
-image:     ghcr.io/alexmi256/rea-agent-hopper:6.10.1-linux-amd64
+run:       20261130T112325Z
+date:      2026-11-30T11:35:12Z
+image:     ghcr.io/alexmi256/rea-agent-ghidra:7.0.0-linux-amd64
 platform:  Linux x86_64 (kernel string redacted for publication)
 node:      v24.22.3
-rea:       6.10.1
-passed:    102
+rea:       7.0.0
+passed:    111
 failed:    0
-skipped:   7
+skipped:   8
 
 skipped checks:
-  - ghidra installation
-  - doctor: ghidra
-  - ghidra analysis
+  - hopper installation
+  - doctor: hopper
+  - hopper analysis
   - plist decode
   - ida doctor
   - IDADIR mount
   - jeb client
+  - hopper application-support dir
 
-[1mreport: /work/verify-reports/20261121T094606Z[0m
-passed=102 failed=0 skipped=7
+report: /work/verify-reports/20261130T112325Z
+passed=111 failed=0 skipped=8
 
 ==============================================================
-=== verifying engine: ida  (ghcr.io/alexmi256/rea-agent-ida:6.10.1-linux-amd64)
+=== verifying engine: hopper  (ghcr.io/alexmi256/rea-agent-hopper:7.0.0-linux-amd64)
 ==============================================================
-running harness in ghcr.io/alexmi256/rea-agent-ida:6.10.1-linux-amd64 as 10000:10000
+running harness in ghcr.io/alexmi256/rea-agent-hopper:7.0.0-linux-amd64 as 10000:10000
 [rea-agent] loaded overrides from /etc/rea/rea.env
-[rea-agent] engine profile: ida
-[rea-agent] note: this image bundles no analysis engine. Provide IDA + a registration:
-[rea-agent] note:   /opt/rea/scripts/setup-ida-mcp.sh <idalib|official|sidecar|attached|native>
-[rea-agent] ready: rea 6.10.1 | node v24.22.3 | user rea
-[1mrea-agent verification[0m  run=20261121T094801Z  out=/work/verify-reports/20261121T094801Z
+[rea-agent] engine profile: hopper
+[rea-agent] ready: rea 7.0.0 | node v24.22.3 | user rea
+rea-agent verification  run=20261130T113514Z  out=/work/verify-reports/20261130T113514Z
 
-[1m== fixtures ==[0m
+== fixtures ==
 building C fixtures in /tmp/rea-verify/fixtures
   + fixture-x86_64.elf
   + fixture-aarch64.elf (aarch64)
@@ -852,198 +603,458 @@ building C fixtures in /tmp/rea-verify/fixtures
   dotnet:     0 Warning(s)
   dotnet:     0 Error(s)
   dotnet: 
-  dotnet: Time Elapsed 00:00:02.06
+  dotnet: Time Elapsed 00:00:02.07
   + dotnet-app/bin/Release/net8.0/VerifyLib.dll
 fixtures ready in /tmp/rea-verify/fixtures
 
-[1m== runtime ==[0m
-  [32mPASS[0m node version
-  [32mPASS[0m npm present
-  [32mPASS[0m rea version
-  [32mPASS[0m rea providers (no bundled engine)
+== runtime ==
+  PASS node version
+  PASS npm present
+  PASS rea version
+  PASS rea providers
 
-[1m== engine profile ==[0m
-  [32mPASS[0m declared engine
-  [32mPASS[0m engine env file
-  [32mPASS[0m rea wrapper injects engine env
-  [32mPASS[0m rea wrapper is the engine-injecting shell script
+== engine profile ==
+  PASS declared engine
+  PASS engine env file
+  PASS rea wrapper injects engine env
+  PASS rea wrapper is the engine-injecting shell script
 
-[1m== container healthcheck ==[0m
-  [32mPASS[0m healthcheck reports healthy
-  [32mPASS[0m healthcheck (deep) names the missing IDA registration
+== container healthcheck ==
+  PASS healthcheck reports healthy
+  PASS healthcheck (deep) reports healthy
 
-[1m== analysis engines ==[0m
-  [32mPASS[0m java runtime
-  [32mPASS[0m javac present
-  [33mSKIP[0m ghidra installation - not in this image (engine: ida)
-  [33mSKIP[0m hopper installation - not in this image (engine: ida)
-  [32mPASS[0m IDA mount point
-  [32mPASS[0m IDA licence placement helpers
+== analysis engines ==
+  PASS java runtime
+  PASS javac present
+  SKIP ghidra installation - not in this image (engine: hopper)
+  PASS hopper launcher executable
+  PASS hopper shared libraries resolve (0 = none missing)
+  PASS hopper launcher digest is the demo REA's feed admits
+  PASS xvfb present
 
-[1m== static analysis helpers ==[0m
-  [32mPASS[0m pwntools venv python
-  [32mPASS[0m wabt 1.0.42
-  [32mPASS[0m jadx headless MCP jar
-  [32mPASS[0m jadx jar is a runnable archive
-  [32mPASS[0m apktool launcher
-  [32mPASS[0m dotnet sdk
-  [32mPASS[0m ilspycmd
+== static analysis helpers ==
+  PASS pwntools venv python
+  PASS wabt 1.0.42
+  PASS jadx headless MCP jar
+  PASS jadx jar is a runnable archive
+  PASS apktool launcher
+  PASS dotnet sdk
+  PASS ilspycmd
 
-[1m== javascript source recovery (Wakaru) ==[0m
-  [32mPASS[0m REA_WAKARU_COMMAND is absolute
-  [32mPASS[0m wakaru binary is a real file, readable and executable
-  [32mPASS[0m wakaru banner in the form REA parses
-  [32mPASS[0m wakaru digest is REA's audited build
-  [32mPASS[0m util-linux prlimit (REA's resource limiter)
+== javascript source recovery (Wakaru) ==
+  PASS REA_WAKARU_COMMAND is absolute
+  PASS wakaru binary is a real file, readable and executable
+  PASS wakaru banner in the form REA parses
+  PASS wakaru digest is REA's audited build
+  PASS util-linux prlimit (REA's resource limiter)
 
-[1m== firmware / packet / signal ==[0m
-  [32mPASS[0m binwalk
-  [32mPASS[0m unblob
-  [32mPASS[0m tshark
-  [32mPASS[0m capinfos
-  [32mPASS[0m sigrok-cli
-  [32mPASS[0m sigrok backend loads libsigrokdecode
+== firmware / packet / signal ==
+  PASS binwalk
+  PASS unblob
+  PASS tshark
+  PASS capinfos
+  PASS sigrok-cli
+  PASS sigrok backend loads libsigrokdecode
 
-[1m== capture / devices ==[0m
-  [32mPASS[0m mitmdump
-  [32mPASS[0m adb
-  [32mPASS[0m frida binding loads and sees the local device
+== capture / devices ==
+  PASS mitmdump
+  PASS yara
+  PASS adb
+  PASS frida binding loads and sees the local device
 
-[1m== debuggers and arch emulation ==[0m
-  [32mPASS[0m gdb
-  [32mPASS[0m gdb-multiarch
-  [32mPASS[0m gdb sources pwndbg
-  [32mPASS[0m qemu-user-static
-  [32mPASS[0m wine
+== debuggers and arch emulation ==
+  PASS gdb
+  PASS gdb-multiarch
+  PASS gdb sources pwndbg
+  PASS qemu-user-static
+  PASS wine
 
-[1m== browsers ==[0m
-  [32mPASS[0m google-chrome
-  [32mPASS[0m playwright chromium
+== browsers ==
+  PASS google-chrome
+  PASS playwright chromium
 
-[1m== provider readiness ==[0m
-  [33mSKIP[0m doctor: ghidra - not in this image (engine: ida)
-  [33mSKIP[0m doctor: hopper - Hopper not in this image (engine: ida)
+== provider readiness ==
+  SKIP doctor: ghidra - not in this image (engine: hopper)
+  PASS doctor: hopper
 
-[1m== ghidra: architecture coverage (multi-arch is the point) ==[0m
-  [33mSKIP[0m ghidra analysis - not in this image (engine: ida)
+== ghidra: architecture coverage (multi-arch is the point) ==
+  SKIP ghidra analysis - not in this image (engine: hopper)
 
-[1m== hopper: headless demo analysis ==[0m
-  [33mSKIP[0m hopper analysis - IDA image: register IDA (see docs/ida-variants.md) to analyse natively
+== hopper: headless demo analysis ==
+  PASS hopper analyze x86_64
+  PASS hopper decompile main
+  PASS hopper string search
 
-[1m== provider capabilities ==[0m
-  [32mPASS[0m providers listing
-  [32mPASS[0m capabilities listing
+== provider capabilities ==
+  PASS providers listing
+  PASS capabilities listing
 
-[1m== ELF layout (pwntools 4.15.0) ==[0m
-  [32mPASS[0m binary layout: sections and main symbol
+== ELF layout (pwntools 4.15.0) ==
+  PASS binary layout: sections and main symbol
 
-[1m== artifact inspection ==[0m
-  [32mPASS[0m rea analyze on an application directory
-  [32mPASS[0m inspect-artifact on a zip bundle
-  [32mPASS[0m extract-artifact on a zip bundle
-  [32mPASS[0m extracted files exist under the reported output_root
+== artifact inspection ==
+  PASS rea analyze on an application directory
+  PASS inspect-artifact on a zip bundle
+  PASS extract-artifact on a zip bundle
+  PASS extracted files exist under the reported output_root
 
-[1m== Apple static formats (platform-scoped in REA) ==[0m
-  [33mSKIP[0m plist decode - REA routes plists through the Apple composite provider (unavailable on Linux for this input)
+== Apple static formats (platform-scoped in REA) ==
+  SKIP plist decode - REA routes plists through the Apple composite provider (unavailable on Linux for this input)
 
-[1m== managed code (.NET / ilspycmd) ==[0m
-  [32mPASS[0m managed artifact identity
-  [32mPASS[0m managed members include License.Describe
-  [32mPASS[0m ilspycmd decompiles the fixture assembly
+== managed code (.NET / ilspycmd) ==
+  PASS managed artifact identity
+  PASS managed members include License.Describe
+  PASS ilspycmd decompiles the fixture assembly
 
-[1m== EVM bytecode ==[0m
-  [32mPASS[0m evm interface selectors
+== EVM bytecode ==
+  PASS evm interface selectors
 
-[1m== JavaScript / Electron application graph ==[0m
-  [32mPASS[0m js application graph
-  [32mPASS[0m analysis view projection of saved evidence
+== JavaScript / Electron application graph ==
+  PASS js application graph
+  PASS analysis view projection of saved evidence
 
-[1m== JavaScript source recovery (Wakaru) ==[0m
-  [32mPASS[0m js recovery: provider is Wakaru
-  [32mPASS[0m js recovery: reported version
-  [32mPASS[0m js recovery: completed with no failures
-  [32mPASS[0m js recovery: bundle decompiled into a module
-  [32mPASS[0m js recovery: REA fingerprinted the audited Wakaru build
-  [32mPASS[0m js recovery: published module file is non-empty
-  [32mPASS[0m js recovery: evidence keeps its limitations
-  [32mPASS[0m analysis of the recovered module tree
+== JavaScript source recovery (Wakaru) ==
+  PASS js recovery: provider is Wakaru
+  PASS js recovery: reported version
+  PASS js recovery: completed with no failures
+  PASS js recovery: bundle decompiled into a module
+  PASS js recovery: REA fingerprinted the audited Wakaru build
+  PASS js recovery: published module file is non-empty
+  PASS js recovery: evidence keeps its limitations
+  PASS analysis of the recovered module tree
 
-[1m== historical source import ==[0m
-  [32mPASS[0m reference source import
+== historical source import ==
+  PASS reference source import
 
-[1m== families added in REA 6.5.0 ==[0m
-  [32mPASS[0m sqlite schema + row sample
-  [32mPASS[0m wasm artifact: imports/exports and WAT
-  [32mPASS[0m go-binary metadata probe
+== YARA rule scanning (7.0.0 capability) ==
+  PASS yara matches a local rule file
 
-[1m== firmware (binwalk 3.1.x + unblob 26.6.x) ==[0m
-  [32mPASS[0m firmware regions (binwalk)
-  [32mPASS[0m firmware extraction (unblob)
+== families added in REA 6.5.0 ==
+  PASS sqlite schema + row sample
+  PASS wasm artifact: imports/exports and WAT
+  PASS go-binary metadata probe
 
-[1m== HTTP captures ==[0m
-  [32mPASS[0m HAR 1.2 capture
-  [32mPASS[0m native mitmproxy capture decode
+== firmware (binwalk 3.1.x + unblob 26.6.x) ==
+  PASS firmware regions (binwalk)
+  PASS firmware extraction (unblob)
 
-[1m== browser: CDP observation ==[0m
-  [32mPASS[0m browser target discovery (CDP)
-  [32mPASS[0m browser page capture (DOM/scripts)
-  [32mPASS[0m browser screenshot capture
+== HTTP captures ==
+  PASS HAR 1.2 capture
+  PASS native mitmproxy capture decode
 
-[1m== browser: Playwright scenario ==[0m
-  [32mPASS[0m playwright launch + click + DOM capture
+== browser: CDP observation ==
+  PASS browser target discovery (CDP)
+  PASS browser page capture (DOM/scripts)
+  PASS browser screenshot capture
 
-[1m== process behaviour capture (native PTY) ==[0m
-  [32mPASS[0m pty process capture
+== browser: Playwright scenario ==
+  PASS playwright launch + click + DOM capture
 
-[1m== packet captures (tshark 4.x) ==[0m
-  [32mPASS[0m pcap client inspection
-  [32mPASS[0m pcap capture: udp fields
-  [32mPASS[0m pcap summary
+== process behaviour capture (native PTY) ==
+  PASS pty process capture
 
-[1m== recorded signals (sigrok-cli 0.7.2 + libsigrokdecode) ==[0m
-  [32mPASS[0m sigrok decoder inventory
-  [32mPASS[0m vcd UART decode
+== packet captures (tshark 4.x) ==
+  PASS pcap client inspection
+  PASS pcap capture: udp fields
+  PASS pcap summary
 
-[1m== Frida (JS instrumentation) ==[0m
-  [32mPASS[0m frida binding resolves from REA
-  [32mPASS[0m rea frida device inventory
+== recorded signals (sigrok-cli 0.7.2 + libsigrokdecode) ==
+  PASS sigrok decoder inventory
+  PASS vcd UART decode
 
-[1m== Android: adb + Apktool + JADX engine ==[0m
-  [32mPASS[0m adb client inspection
-  [32mPASS[0m adb device listing (no device attached is a valid answer)
-  [32mPASS[0m apktool client inspection
-  [32mPASS[0m apktool runs as a launcher
-  [32mPASS[0m jadx engine jar loads under java 21
+== Frida (JS instrumentation) ==
+  PASS frida binding resolves from REA
+  PASS rea frida device inventory
 
-[1m== IDA provider (bring your own install + licence) ==[0m
-  [33mSKIP[0m ida doctor - REA_IDA_MCP_CONFIG not set (see docs/BYO-LICENSES.md)
-  [32mPASS[0m ida registration templates present
-  [32mPASS[0m IDADIR mount
+== Android: adb + Apktool + JADX engine ==
+  PASS adb client inspection
+  PASS adb device listing (no device attached is a valid answer)
+  PASS apktool client inspection
+  PASS apktool runs as a launcher
+  PASS jadx engine jar loads under the bundled JDK
 
-[1m== JEB provider (bring your own licence) ==[0m
-  [33mSKIP[0m jeb client - REA_JEB_MCP_URL not set (bring your own JEB)
+== IDA provider (bring your own install + licence) ==
+  SKIP ida doctor - REA_IDA_MCP_CONFIG not set (see docs/BYO-LICENSES.md)
+  PASS ida registration templates present
+  SKIP IDADIR mount - not in this image (engine: hopper)
 
-[1m== Hopper licence/state layout ==[0m
-  [33mSKIP[0m hopper application-support dir - not in this image (engine: ida)
+== JEB provider (bring your own licence) ==
+  SKIP jeb client - REA_JEB_MCP_URL not set (bring your own JEB)
 
-[1m== import-export / comparison surface ==[0m
-  [32mPASS[0m compare command rejects identical artefacts cleanly
+== Hopper licence/state layout ==
+  PASS hopper application-support dir
 
-[1m== MCP over stdio (docker exec / subprocess) ==[0m
-  [32mPASS[0m mcp initialize + tools/list (263 tools)
-  [32mPASS[0m mcp tools/call: engine-free tool returned data
-  [33mSKIP[0m mcp open_binary/analyze_function - disabled or fixture missing
+== import-export / comparison surface ==
+  PASS compare command rejects identical artefacts cleanly
 
-[1m== MCP over Streamable HTTP (supergateway bridge) ==[0m
-  [32mPASS[0m http bridge initialize (serverInfo over SSE)
+== MCP over stdio (docker exec / subprocess) ==
+  PASS mcp initialize + tools/list (274 tools)
+  PASS mcp tools/call: engine-free tool returned data
+  PASS mcp open_binary via hopper
+  PASS mcp analyze_function via hopper
+
+== MCP over Streamable HTTP (supergateway bridge) ==
+  PASS http bridge initialize (serverInfo over SSE)
 rea-agent verification
-run:       20261121T094801Z
-date:      2026-11-21T09:49:41Z
-image:     ghcr.io/alexmi256/rea-agent-ida:6.10.1-linux-amd64
+run:       20261130T113514Z
+date:      2026-11-30T11:37:07Z
+image:     ghcr.io/alexmi256/rea-agent-hopper:7.0.0-linux-amd64
 platform:  Linux x86_64 (kernel string redacted for publication)
 node:      v24.22.3
-rea:       6.10.1
-passed:    94
+rea:       7.0.0
+passed:    104
+failed:    0
+skipped:   7
+
+skipped checks:
+  - ghidra installation
+  - doctor: ghidra
+  - ghidra analysis
+  - plist decode
+  - ida doctor
+  - IDADIR mount
+  - jeb client
+
+report: /work/verify-reports/20261130T113514Z
+passed=104 failed=0 skipped=7
+
+==============================================================
+=== verifying engine: ida  (ghcr.io/alexmi256/rea-agent-ida:7.0.0-linux-amd64)
+==============================================================
+running harness in ghcr.io/alexmi256/rea-agent-ida:7.0.0-linux-amd64 as 10000:10000
+[rea-agent] loaded overrides from /etc/rea/rea.env
+[rea-agent] engine profile: ida
+[rea-agent] note: this image bundles no analysis engine. Provide IDA + a registration:
+[rea-agent] note:   /opt/rea/scripts/setup-ida-mcp.sh <idalib|official|sidecar|attached|native>
+[rea-agent] ready: rea 7.0.0 | node v24.22.3 | user rea
+rea-agent verification  run=20261130T113709Z  out=/work/verify-reports/20261130T113709Z
+
+== fixtures ==
+building C fixtures in /tmp/rea-verify/fixtures
+  + fixture-x86_64.elf
+  + fixture-aarch64.elf (aarch64)
+  + fixture-armv7.elf (arm)
+  + fixture-mips.elf (big-endian MIPS32)
+  + fixture-mipsel.elf (little-endian MIPS32)
+  + fixture-riscv64.elf (riscv64)
+  + fixture-ppc.elf (PowerPC)
+  + fixture-win64.exe (PE32+)
+  + module.wasm
+  + fixture.sqlite
+  + session.har
+  + Info.plist
+  + jsapp/
+  + jsbundle/bundle.min.js
+  + www/index.html
+  + fixture.pcap
+  + uart.vcd
+  + firmware.bin
+  + runtime.hex
+  + process-scenario.json, browser-scenario.json
+  + bundle.zip
+  dotnet: Restore succeeded.
+  dotnet: 
+  dotnet: 
+  dotnet: Build succeeded.
+  dotnet:     0 Warning(s)
+  dotnet:     0 Error(s)
+  dotnet: 
+  dotnet: Time Elapsed 00:00:02.07
+  + dotnet-app/bin/Release/net8.0/VerifyLib.dll
+fixtures ready in /tmp/rea-verify/fixtures
+
+== runtime ==
+  PASS node version
+  PASS npm present
+  PASS rea version
+  PASS rea providers (no bundled engine)
+
+== engine profile ==
+  PASS declared engine
+  PASS engine env file
+  PASS rea wrapper injects engine env
+  PASS rea wrapper is the engine-injecting shell script
+
+== container healthcheck ==
+  PASS healthcheck reports healthy
+  PASS healthcheck (deep) names the missing IDA registration
+
+== analysis engines ==
+  PASS java runtime
+  PASS javac present
+  SKIP ghidra installation - not in this image (engine: ida)
+  SKIP hopper installation - not in this image (engine: ida)
+  PASS IDA mount point
+  PASS IDA licence placement helpers
+
+== static analysis helpers ==
+  PASS pwntools venv python
+  PASS wabt 1.0.42
+  PASS jadx headless MCP jar
+  PASS jadx jar is a runnable archive
+  PASS apktool launcher
+  PASS dotnet sdk
+  PASS ilspycmd
+
+== javascript source recovery (Wakaru) ==
+  PASS REA_WAKARU_COMMAND is absolute
+  PASS wakaru binary is a real file, readable and executable
+  PASS wakaru banner in the form REA parses
+  PASS wakaru digest is REA's audited build
+  PASS util-linux prlimit (REA's resource limiter)
+
+== firmware / packet / signal ==
+  PASS binwalk
+  PASS unblob
+  PASS tshark
+  PASS capinfos
+  PASS sigrok-cli
+  PASS sigrok backend loads libsigrokdecode
+
+== capture / devices ==
+  PASS mitmdump
+  PASS yara
+  PASS adb
+  PASS frida binding loads and sees the local device
+
+== debuggers and arch emulation ==
+  PASS gdb
+  PASS gdb-multiarch
+  PASS gdb sources pwndbg
+  PASS qemu-user-static
+  PASS wine
+
+== browsers ==
+  PASS google-chrome
+  PASS playwright chromium
+
+== provider readiness ==
+  SKIP doctor: ghidra - not in this image (engine: ida)
+  SKIP doctor: hopper - Hopper not in this image (engine: ida)
+
+== ghidra: architecture coverage (multi-arch is the point) ==
+  SKIP ghidra analysis - not in this image (engine: ida)
+
+== hopper: headless demo analysis ==
+  SKIP hopper analysis - IDA image: register IDA (see docs/ida-variants.md) to analyse natively
+
+== provider capabilities ==
+  PASS providers listing
+  PASS capabilities listing
+
+== ELF layout (pwntools 4.15.0) ==
+  PASS binary layout: sections and main symbol
+
+== artifact inspection ==
+  PASS rea analyze on an application directory
+  PASS inspect-artifact on a zip bundle
+  PASS extract-artifact on a zip bundle
+  PASS extracted files exist under the reported output_root
+
+== Apple static formats (platform-scoped in REA) ==
+  SKIP plist decode - REA routes plists through the Apple composite provider (unavailable on Linux for this input)
+
+== managed code (.NET / ilspycmd) ==
+  PASS managed artifact identity
+  PASS managed members include License.Describe
+  PASS ilspycmd decompiles the fixture assembly
+
+== EVM bytecode ==
+  PASS evm interface selectors
+
+== JavaScript / Electron application graph ==
+  PASS js application graph
+  PASS analysis view projection of saved evidence
+
+== JavaScript source recovery (Wakaru) ==
+  PASS js recovery: provider is Wakaru
+  PASS js recovery: reported version
+  PASS js recovery: completed with no failures
+  PASS js recovery: bundle decompiled into a module
+  PASS js recovery: REA fingerprinted the audited Wakaru build
+  PASS js recovery: published module file is non-empty
+  PASS js recovery: evidence keeps its limitations
+  PASS analysis of the recovered module tree
+
+== historical source import ==
+  PASS reference source import
+
+== YARA rule scanning (7.0.0 capability) ==
+  PASS yara matches a local rule file
+
+== families added in REA 6.5.0 ==
+  PASS sqlite schema + row sample
+  PASS wasm artifact: imports/exports and WAT
+  PASS go-binary metadata probe
+
+== firmware (binwalk 3.1.x + unblob 26.6.x) ==
+  PASS firmware regions (binwalk)
+  PASS firmware extraction (unblob)
+
+== HTTP captures ==
+  PASS HAR 1.2 capture
+  PASS native mitmproxy capture decode
+
+== browser: CDP observation ==
+  PASS browser target discovery (CDP)
+  PASS browser page capture (DOM/scripts)
+  PASS browser screenshot capture
+
+== browser: Playwright scenario ==
+  PASS playwright launch + click + DOM capture
+
+== process behaviour capture (native PTY) ==
+  PASS pty process capture
+
+== packet captures (tshark 4.x) ==
+  PASS pcap client inspection
+  PASS pcap capture: udp fields
+  PASS pcap summary
+
+== recorded signals (sigrok-cli 0.7.2 + libsigrokdecode) ==
+  PASS sigrok decoder inventory
+  PASS vcd UART decode
+
+== Frida (JS instrumentation) ==
+  PASS frida binding resolves from REA
+  PASS rea frida device inventory
+
+== Android: adb + Apktool + JADX engine ==
+  PASS adb client inspection
+  PASS adb device listing (no device attached is a valid answer)
+  PASS apktool client inspection
+  PASS apktool runs as a launcher
+  PASS jadx engine jar loads under the bundled JDK
+
+== IDA provider (bring your own install + licence) ==
+  SKIP ida doctor - REA_IDA_MCP_CONFIG not set (see docs/BYO-LICENSES.md)
+  PASS ida registration templates present
+  PASS IDADIR mount
+
+== JEB provider (bring your own licence) ==
+  SKIP jeb client - REA_JEB_MCP_URL not set (bring your own JEB)
+
+== Hopper licence/state layout ==
+  SKIP hopper application-support dir - not in this image (engine: ida)
+
+== import-export / comparison surface ==
+  PASS compare command rejects identical artefacts cleanly
+
+== MCP over stdio (docker exec / subprocess) ==
+  PASS mcp initialize + tools/list (274 tools)
+  PASS mcp tools/call: engine-free tool returned data
+  SKIP mcp open_binary/analyze_function - disabled or fixture missing
+
+== MCP over Streamable HTTP (supergateway bridge) ==
+  PASS http bridge initialize (serverInfo over SSE)
+rea-agent verification
+run:       20261130T113709Z
+date:      2026-11-30T11:38:49Z
+image:     ghcr.io/alexmi256/rea-agent-ida:7.0.0-linux-amd64
+platform:  Linux x86_64 (kernel string redacted for publication)
+node:      v24.22.3
+rea:       7.0.0
+passed:    96
 failed:    0
 skipped:   11
 
@@ -1060,16 +1071,16 @@ skipped checks:
   - hopper application-support dir
   - mcp open_binary/analyze_function
 
-[1mreport: /work/verify-reports/20261121T094801Z[0m
-passed=94 failed=0 skipped=11
+report: /work/verify-reports/20261130T113709Z
+passed=96 failed=0 skipped=11
 
 ==============================================================
 === per-engine results
 ==============================================================
 ENGINE   COUNTS                                 EXIT      RUN
-all      passed=121 failed=0 skipped=3          exit=0    20261121T092222Z
-ghidra   passed=109 failed=0 skipped=8          exit=0    20261121T093420Z
-hopper   passed=102 failed=0 skipped=7          exit=0    20261121T094606Z
-ida      passed=94 failed=0 skipped=11          exit=0    20261121T094801Z
+all      passed=123 failed=0 skipped=3          exit=0    20261130T111124Z
+ghidra   passed=111 failed=0 skipped=8          exit=0    20261130T112325Z
+hopper   passed=104 failed=0 skipped=7          exit=0    20261130T113514Z
+ida      passed=96 failed=0 skipped=11          exit=0    20261130T113709Z
 
 all verified engine images passed

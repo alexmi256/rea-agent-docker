@@ -23,20 +23,25 @@
 #       reported and deliberately do NOT fail: by policy they wait for the next
 #       rea-agents release.
 #
-# (2) is the one that matters for the engine and helper tools. REA 6.10.1 admits
+# (2) is the one that matters for the engine and helper tools. REA 7.0.0 admits
 # Ghidra 12.2, the Linux Hopper demo the publisher-signed vendor feed currently
 # offers (Hopper 6.6.3 - the fixed launcher-digest allowlist is gone), Binwalk
-# 3.1.x, Unblob 26.6.x, WABT 1.0.42, sigrok-cli 0.7.2, TShark 4.x,
-# jadx-headless-mcp 0.7.1, pwntools 4.15.0, Wakaru ^1.13.0 - and it refuses
-# builds that do not match (Hopper by the feed's authenticated launcher digest,
-# the rest by version banner). So "newest upstream" is
+# 3.1.x, Unblob 26.6.x, WABT 1.0.42, sigrok-cli 0.7.2, TShark 4.x, YARA 4.x,
+# jadx-headless-mcp 0.8.0, mitmproxy 12.3.1, pwntools 4.15.0, Wakaru ^1.13.0 - and
+# it refuses builds that do not match (Hopper by the feed's authenticated launcher
+# digest, the rest by version banner). So "newest upstream" is
 # frequently the WRONG target for those rows: chasing apktool 3.x or ilspycmd 11
 # is a judgement call, while falling behind REA's admitted WABT is a breakage.
 #
 # Those expectations are read live from REA's own source - and, for Hopper, from
 # the vendor release feed REA itself reads - at the pinned release tag, so
 # bumping REA_VERSION automatically re-derives them - which is what
-# makes docs/UPDATES.md a procedure rather than a memory test.
+# makes docs/UPDATES.md a procedure rather than a memory test. 7.0.0 moved two of
+# them out of the remediation prose into typed release constants (jadx in
+# src/android/JadxRelease.ts, mitmproxy in
+# src/browser/history/CaptureProviderIdentities.ts), so those are read from the
+# objects; a gated row whose admission cannot be read reports `unknown` rather
+# than a green `ok`.
 #
 # Every row carries the URL it was derived from, and a failed lookup is reported
 # as unknown-with-reason rather than being silently treated as up to date.
@@ -77,6 +82,18 @@ REA_SOURCES = {
     # patch]`). Without this source those two rows read as "no admission" and
     # stop verifying anything, which looks like a green check.
     "firmware": "src/contracts/firmware/firmwareToolRequirements.ts",
+    # 7.0.0 moved two admissions out of the remediation prose into typed
+    # release constants. The prose no longer names a jadx version at all, so the
+    # old pattern matched nothing and the row went green with no gate behind it.
+    "jadx": "src/android/JadxRelease.ts",
+    "capture": "src/browser/history/CaptureProviderIdentities.ts",
+    # yara is caller-supplied and pinned by nothing, but REA advertises
+    # `inspect_yara_matches` against it, so its line (4.x) is a real admission.
+    "yara": "src/yara/YaraProviderIdentity.ts",
+    # WABT's admission became a typed constant too: CapabilityInventory
+    # interpolates WABT_RELEASE_LINE, so the prose source no longer contains the
+    # digits and the row went green with no value behind it.
+    "wasm": "src/domain/wasm/wasmArtifact.ts",
 }
 
 # Hopper is not in REA's source any more: since 6.6.0 the admitted Linux build is
@@ -93,6 +110,14 @@ HOPPER_FAMILY = "Ubuntu / Mint"
 ACTIONABLE = {"behind-rea", "missing", "mismatch", "new-rea"}
 # Reported, never failing: newer upstream, no REA release shipped it yet.
 PENDING = {"outdated"}
+
+# Rows whose pin is governed by an admission in REA's own source. If the
+# admission cannot be read, the row is `unknown` rather than `ok`: a gate that
+# moved must not read as a pass (docs/UPDATES.md, "Extending the checker").
+GATED_KEYS = {
+    "unblob", "mitmproxy", "pwntools", "binwalk", "wabt", "apktool",
+    "jadx-headless-mcp", "wakaru", "tshark", "sigrok", "yara",
+}
 
 # Components deliberately held back from a newer upstream, with the reason. These
 # are reported as `info` ("held") rather than as pending updates, so a reader can
@@ -340,8 +365,7 @@ def scrape_rea(fetcher: Fetcher, version: str) -> ReaAdmissions:
             "binwalk": r"Binwalk (\d+(?:\.\d+)*)x[^\n]*?verified with (\d+(?:\.\d+)*)",
             "unblob": r"Unblob (\d+(?:\.\d+)*)x[^\n]*?verified with (\d+(?:\.\d+)*)",
             "tshark": r"TShark (\d+)\.x",
-            "sigrok-cli": r"sigrok-cli (\d+(?:\.\d+)*)",
-            "jadx-headless-mcp": r"jadx-headless-mcp (\d+(?:\.\d+)*)",
+            "sigrok": r"sigrok-cli (\d+(?:\.\d+)*)",
             "apktool": r"Apktool (\d+(?:\.\d+)*) or newer",
             "wakaru": r"Wakaru \^?(\d+(?:\.\d+)*) \(verified with (\d+(?:\.\d+)*)\)",
             "ilspycmd": r"ilspycmd (\d+(?:\.\d+)*)",
@@ -374,6 +398,58 @@ def scrape_rea(fetcher: Fetcher, version: str) -> ReaAdmissions:
                 "required": f"{major}.{minor}",
                 "verified": f"{major}.{minor}.{patch}",
             }
+
+    # 7.0.0's typed release constants: the version lives in an exported object,
+    # not in prose, so read the object. jadx is an exact release with a published
+    # digest; mitmproxy is the build REA's native capture decoder is verified
+    # against.
+    jadx = raw("jadx")
+    if jadx:
+        block = re.search(r"JADX_RELEASE\s*=\s*Object\.freeze\(\{(.*?)\}\)", jadx, re.S)
+        if block:
+            match = re.search(r'version:\s*"([^"]+)"', block.group(1))
+            digest = re.search(r'sha256:\s*"([0-9a-f]{64})"', block.group(1))
+            if match:
+                admissions.tools["jadx-headless-mcp"] = {
+                    "required": match.group(1),
+                    "verified": match.group(1),
+                    "sha256": digest.group(1) if digest else "",
+                }
+
+    capture = raw("capture")
+    if capture:
+        block = re.search(
+            r"MITMPROXY_CAPTURE_PROVIDER_IDENTITY\s*=\s*\{(.*?)\}", capture, re.S
+        )
+        if block:
+            match = re.search(r'version:\s*"([^"]+)"', block.group(1))
+            if match:
+                admissions.tools["mitmproxy"] = {
+                    "required": match.group(1),
+                    "verified": match.group(1),
+                }
+
+    yara = raw("yara")
+    if yara:
+        match = re.search(r"YARA\s+(\d+)\.x", yara)
+        if match:
+            admissions.tools["yara"] = {
+                "required": f"{match.group(1)}.x",
+                "verified": f"{match.group(1)}.x",
+            }
+
+    # WABT is admitted as a range with one verified build inside it.
+    wasm = raw("wasm")
+    if wasm:
+        ver = re.search(r'WABT_VERSION\s*=\s*"([^"]+)"', wasm)
+        if ver:
+            entry = {"required": ver.group(1), "verified": ver.group(1)}
+            rng = re.search(
+                r"WABT_ACCEPTED_RANGE\s*=\s*`>=?\$\{WABT_VERSION\}([^`]*)`", wasm
+            )
+            if rng:
+                entry["range"] = f">={ver.group(1)}{rng.group(1)}"
+            admissions.tools["wabt"] = entry
     return admissions
 
 
@@ -637,6 +713,7 @@ def tool_row(
     *,
     floor_semantics: bool = False,
     pinned_present: bool = True,
+    rea_gated: bool = False,
 ) -> Row:
     """Shared shape for the REA-admitted helper tools."""
     row = Row(key, label, "REA-admitted tools", "ok",
@@ -646,8 +723,21 @@ def tool_row(
               source=upstream_url)
     if admitted and admitted.get("verified") and admitted["verified"] != admitted["required"]:
         row.note = f"REA {admitted['required']} (verified with {admitted['verified']})"
+    if admitted and admitted.get("range"):
+        row.note = ((row.note + "; ") if row.note else "") + f"REA accepts {admitted['range']}"
     if fetcher_error is not None:
         unknowable(row, fetcher_error)
+
+    # A gated row with no admission is not a pass: the gate moved (a source file
+    # renamed, an admission re-expressed as a typed constant) and the row would
+    # otherwise print `ok` having verified nothing.
+    if rea_gated and not admitted:
+        row.status = "unknown"
+        row.note = ((row.note + "; ") if row.note else "") + (
+            "REA's admission for this row could not be read from its source"
+        )
+        row.hint = "find where REA now states the admitted version and teach the checker that path"
+        return row
 
     if not pinned_present:
         row.status = "missing"
@@ -730,7 +820,8 @@ def check_tools(fetcher: Fetcher, pins: dict[str, str], admissions: ReaAdmission
             upstream = pypi_latest(fetcher, package)
         except Exception as exc:  # noqa: BLE001
             error = exc
-        rows.append(tool_row(key, f"{package} (PyPI)", pinned, admissions.tool(key), url, upstream, error))
+        rows.append(tool_row(key, f"{package} (PyPI)", pinned, admissions.tool(key), url,
+                             upstream, error, rea_gated=key in GATED_KEYS))
 
     for key, (pin, repo, floor) in github.items():
         pinned = pins.get(pin, "")
@@ -740,8 +831,8 @@ def check_tools(fetcher: Fetcher, pins: dict[str, str], admissions: ReaAdmission
             upstream = github_latest(fetcher, repo)
         except Exception as exc:  # noqa: BLE001
             error = exc
-        rows.append(tool_row(key, f"{repo} (GitHub)", pinned, admissions.tool(key), url, upstream, error,
-                             floor_semantics=floor))
+        rows.append(tool_row(key, f"{repo} (GitHub)", pinned, admissions.tool(key), url, upstream,
+                             error, floor_semantics=floor, rea_gated=key in GATED_KEYS))
 
     for key, (pin, package) in npm.items():
         pinned = pins.get(pin, "")
@@ -751,7 +842,8 @@ def check_tools(fetcher: Fetcher, pins: dict[str, str], admissions: ReaAdmission
             upstream = str(npm_latest(fetcher, package)["version"])
         except Exception as exc:  # noqa: BLE001
             error = exc
-        rows.append(tool_row(key, f"{package} (npm)", pinned, admissions.tool(key), url, upstream, error))
+        rows.append(tool_row(key, f"{package} (npm)", pinned, admissions.tool(key), url,
+                             upstream, error, rea_gated=key in GATED_KEYS))
 
     # ilspycmd: NuGet, and REA imposes no version admission
     pinned = pins.get("ILSPYCMD_VERSION", "")
@@ -783,7 +875,7 @@ def check_tools(fetcher: Fetcher, pins: dict[str, str], admissions: ReaAdmission
         error = exc
     rows.append(tool_row("wakaru", "wakaru (GitHub release)", wakaru_pin,
                          admissions.tool("wakaru"), url, upstream, error,
-                         pinned_present=bool(wakaru_pin)))
+                         pinned_present=bool(wakaru_pin), rea_gated=True))
     return rows
 
 
@@ -859,16 +951,32 @@ def check_misc(fetcher: Fetcher, pins: dict[str, str], admissions: ReaAdmissions
     for key, label, binary, url in [
         ("tshark", "tshark/capinfos (apt, REA wants 4.x)", "tshark", "https://api.github.com/repos/wireshark/wireshark/releases/latest"),
         ("sigrok", "sigrok-cli (apt, REA wants 0.7.2)", "sigrok-cli", "https://api.github.com/repos/sigrokproject/sigrok-cli/releases/latest"),
+        ("yara", "yara (apt, REA wants 4.x)", "yara", "https://api.github.com/repos/VirusTotal/yara/releases/latest"),
     ]:
+        admitted = admissions.tool(key) or {}
         row = Row(key, label, "REA-admitted tools", "info",
-                  admits=(admissions.tool(key.split("-")[0]) or {}).get("required"),
+                  admits=admitted.get("required"),
                   source="Launchpad noble/amd64")
         try:
             row.pinned = launchpad_noble(fetcher, binary)
             row.note = "installed from apt at build time (no version pin)"
             row.hint = "a rebuild picks up Ubuntu security updates"
+            # The line matters even without a pin: REA checks the banner, so an
+            # apt move to a new major is a capability change, not a patch.
+            wanted = admitted.get("required", "")
+            major_wanted = re.match(r"\d+", wanted)
+            major_have = re.match(r"\d+", row.pinned or "")
+            if major_wanted and major_have and major_wanted.group(0) != major_have.group(0):
+                row.status = "behind-rea"
+                row.note = f"noble ships {row.pinned}, REA admits {wanted}"
+                row.hint = "install the admitted line explicitly instead of relying on apt"
         except Exception as exc:  # noqa: BLE001
             unknowable(row, exc)
+        if key in GATED_KEYS and not admitted:
+            row.status = "unknown"
+            row.note = ((row.note + "; ") if row.note else "") + (
+                "REA's admission for this row could not be read from its source"
+            )
         rows.append(row)
 
     row = Row("dotnet", "dotnet-sdk-8.0 (apt)", "Base & CI", "info", pinned="8.0.x",
