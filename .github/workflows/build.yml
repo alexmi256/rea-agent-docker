@@ -264,7 +264,11 @@ jobs:
           out="$(docker run --rm --user 12345:12345 "$LOCAL_IMAGE" \
                    bash -c 'echo "home=$HOME"; rea --version' 2>&1)"
           printf '%s\n' "$out"
-          printf '%s' "$out" | grep -qE '^6\.' || { echo "rea --version failed as uid 12345"; exit 1; }
+          # Compare with the version this build pinned, never with a literal
+          # major: a hardcoded '^6\.' passed for two years and then failed a
+          # perfectly healthy 7.0.0 image on its first major bump.
+          printf '%s' "$out" | grep -qxF "$REA_VERSION" \
+            || { echo "rea --version did not report ${REA_VERSION} as uid 12345"; exit 1; }
           if printf '%s' "$out" | grep -q 'Permission denied'; then
             echo "entrypoint hit a permission error as a foreign uid"; exit 1
           fi

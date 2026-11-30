@@ -486,6 +486,12 @@ passes when it cannot see upstream is worse than no check.
   status. The same release made `inspect-analysis-view` demand the Evidence
   document itself, so wrapping a whole result envelope (which 6.x accepted) is
   now an invalid input.
+* **A hardcoded major anywhere fails a healthy image on a major bump.** The CI
+  job that proves the entrypoint works under a foreign uid asserted
+  `rea --version | grep '^6\.'`; on the 7.0.0 bump that failed all four builds
+  before the harness ever ran. Compare against the pinned `REA_VERSION` (the
+  workflow already exports it from the Dockerfile) rather than a literal, and
+  grep every workflow for version literals when you bump.
 * **GHCR tags are per image.** There is no repo-wide `latest`; bumps add tags and
   leave old ones in place.
 * **The image size table drifts** with dependency changes — refresh it with
