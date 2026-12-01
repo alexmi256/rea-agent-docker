@@ -58,10 +58,10 @@ ARG GHIDRA_BASE_URL=https://github.com/NationalSecurityAgency/ghidra/releases/do
 ARG HOPPER_RELEASES_URL=https://www.hopperapp.com/include/files-api.php?request=releases&public=true
 ARG HOPPER_PUBLIC_KEY_URL=https://www.hopperapp.com/hopper-public-key.asc
 ARG HOPPER_DEB_URL=
-ARG HOPPER_DEMO_VERSION=6.6.3
-ARG HOPPER_DEB_SHA1=4a37e279e2c80ac289c5c4ee8a584ab19edcb8fc
-ARG HOPPER_DEB_BYTES=35749278
-ARG HOPPER_LAUNCHER_SHA256=4d789f449865d27bd823f0e40d41f0dc999187c7ac87360526773032f6976475
+ARG HOPPER_DEMO_VERSION=6.6.4
+ARG HOPPER_DEB_SHA1=fb923c1b7f2bfd905e2a5d60832b0b237f15b06f
+ARG HOPPER_DEB_BYTES=35750270
+ARG HOPPER_LAUNCHER_SHA256=481d7674d716d415aebb98fe7ed8c370864dcd1129176df6813734224a2abc45
 ARG WABT_VERSION=1.0.42
 # REA 7.0.0 moved the jadx admission out of the CapabilityInventory prose and
 # into a typed release constant: src/android/JadxRelease.ts pins 0.8.0 with the

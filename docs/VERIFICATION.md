@@ -3,7 +3,7 @@
 Commands:
 
 ```bash
-scripts/verify.sh --image rea-agent-ghidra:6.10.1-linux-amd64   # one engine image
+scripts/verify.sh --image rea-agent-ghidra:7.0.0-linux-amd64   # one engine image
 scripts/verify-all-engines.sh                                  # all four, one table
 make verify ENGINE=hopper                                      # same, via make
 ```
@@ -64,7 +64,7 @@ image after the engine split):
   `ghidra-java` accepts a 64-bit JDK 25 or newer).
 * `rea doctor --provider hopper --json` → `healthy: true` on `all` and `hopper`;
   `hopper-version` healthy (the launcher SHA-256 is the one the vendor's signed
-  release feed authenticates - `4d789f44…` for the shipped Hopper 6.6.3 demo, and
+  release feed authenticates - `481d7674…` for the shipped Hopper 6.6.4 demo, and
   the image retains that signed evidence so the check also holds offline),
   `hopper-demo-runtime` healthy with `strategy=direct`.
 * Engine injection works with **no environment at all**: `docker run --rm
@@ -201,6 +201,60 @@ Counts for the 7.0.0 round: **`all` 123/0/3 · `ghidra` 111/0/8 · `hopper`
 104/0/7 · `ida` 96/0/11** (passed/failed/skipped), every image exit 0. That is
 two checks more per image than 6.10.1 (the YARA tool and functional checks) and
 one renamed label (the JADX check no longer claims "java 21").
+
+## Hopper feed re-pin: 6.6.4 (2026-12-01, no REA move)
+
+Same trigger as the previous three rounds, one Hopper release later: the vendor's
+publisher-signed feed moved its Ubuntu/Mint entry from Hopper 6.6.3 to **6.6.4**
+on 2026-11-30 14:55:52Z (changelog: "Fixes a crash when loading AppKit from the
+DYLD cache of macOS 27b2"), so `make check-updates` reported `BEHIND-REA` on both
+Hopper rows (2 actionable, 0 unknown) while `rea-agents` stayed at 7.0.0 - still
+the newest npm release *and* the newest GitHub tag (published 2026-11-30). No REA
+bump, no Node move, no engine capability change: the images keep
+`REA_VERSION=7.0.0` and the `7.0.0-linux-amd64` tag and are rebuilt in place,
+exactly as the 6.6.1, 6.6.2 and 6.6.3 rounds were.
+
+The four pins were re-derived from the feed and then verified **against the
+package, not against the feed's own claim**: `Hopper-6.6.4-Linux-demo.deb` was
+downloaded (35,750,270 bytes, sha1 `fb923c1b…`), its detached PGP signature
+checked with the vendor key whose primary fingerprint is
+`7C2D73BAFAF5B9A710A69DA1A26DF815099B1BCD` (REA's
+`HOPPER_LINUX_PRIMARY_FINGERPRINT`; good signature from the signing subkey
+`868AD58E…`), and `opt/hopper/bin/Hopper` hashed out of the unpacked package -
+`481d7674…`, matching the feed's `main_exe_hash`.
+
+| pin | value |
+| --- | --- |
+| `HOPPER_DEMO_VERSION` | `6.6.4` |
+| package | `Hopper-6.6.4-Linux-demo.deb`, 35,750,270 bytes |
+| `HOPPER_DEB_SHA1` | `fb923c1b7f2bfd905e2a5d60832b0b237f15b06f` |
+| `HOPPER_LAUNCHER_SHA256` | `481d7674d716d415aebb98fe7ed8c370864dcd1129176df6813734224a2abc45` |
+
+The build re-checks all four against the live feed, verifies the download (byte
+length + SHA-1) and the installed launcher, and bakes the signed evidence under
+`/home/rea/.cache/rea/hopper-releases/481d7674…/` (`archive`, `release.json`,
+`public-key.asc`); `rea doctor --provider hopper --json` reports
+`reported_release_version: "6.6.4"`, `launcher_sha256: 481d7674…`,
+`source: signed_package_cache` on both Hopper-carrying images, and the harness's
+own admission check (`hopper launcher digest is the demo REA's feed admits`)
+passes there too.
+
+Full harness on all four rebuilt images, run twice with identical counts:
+**`all` 123/0/3 · `ghidra` 111/0/8 · `hopper` 104/0/7 · `ida` 96/0/11** - 0
+failures, exit 0 on every image (first sweep `20261201T095342Z` /
+`20261201T093250Z` / `20261201T091311Z` / `20261201T095148Z`; recorded sweep
+`20261201T100552Z` / `20261201T101754Z` / `20261201T102947Z` /
+`20261201T103144Z`, full log in [`docs/verify-engines.txt`](verify-engines.txt)).
+Counts are identical to the 7.0.0 round on every image, the expected result for a
+package swap that adds no capability. `make check-updates` is back to
+**0 actionable / 0 unknown / 0 unverifiable**.
+
+Nothing else moved. Node 24.22.3 stays on REA 7.0.0's unchanged `engines.node`
+range; uv 0.13.10, pwndbg 2026.10.28, frida 17.30.0 and supergateway 4.3.1 are
+`OUTDATED` upstream-only moves that wait for the next REA release by policy, and
+the REA-admitted helpers (unblob, pwntools, apktool, ilspycmd, wakaru) stay on the
+builds 7.0.0 admits. The installed client-side skill is still REA's bundled
+**v63 / 274 tools**, matching the image's own copy.
 
 ## REA 6.10.1 (2026-11-20)
 
