@@ -3,7 +3,7 @@
 Commands:
 
 ```bash
-scripts/verify.sh --image rea-agent-ghidra:7.0.0-linux-amd64   # one engine image
+scripts/verify.sh --image rea-agent-ghidra:7.1.0-linux-amd64   # one engine image
 scripts/verify-all-engines.sh                                  # all four, one table
 make verify ENGINE=hopper                                      # same, via make
 ```
@@ -46,8 +46,8 @@ implies — that is the point of the split:
 | `hopper` | `rea-agent-hopper` | 104 | 0 | 7 | as above **+ the Ghidra multi-arch checks** (not in this image) |
 | `ida` | `rea-agent-ida` | 96 | 0 | 11 | **all native analysis** (no engine bundled — register IDA to enable it), plus the `all` column's skips |
 
-Run ids for the 7.0.0 round: `20261130T111124Z` (all), `20261130T112325Z` (ghidra),
-`20261130T113514Z` (hopper), `20261130T113709Z` (ida) — full per-check logs in
+Run ids for the 7.1.0 round: `20261210T092442Z` (all), `20261210T093644Z` (ghidra),
+`20261210T094835Z` (hopper), `20261210T095033Z` (ida) — full per-check logs in
 `work/verify-reports/<run-id>/logs/`, summarised in
 [`docs/verify-engines.txt`](verify-engines.txt). Every image exited 0.
 
@@ -76,9 +76,9 @@ image after the engine split):
   `ida` → shallow `healthy`, deep reports
   `unhealthy: engine=ida but REA_IDA_MCP_CONFIG is not set`, which is the correct
   answer for an unconfigured, engine-less image.
-* `rea mcp` answers MCP `initialize` (server `rea 7.0.0`, protocol
+* `rea mcp` answers MCP `initialize` (server `rea 7.1.0`, protocol
   `2025-06-18`, capabilities completions/prompts/resources/tools) and advertises
-  **274 tools** on every image (the catalog does not depend on the engine).
+  **285 tools** on every image (the catalog does not depend on the engine).
 * `ilspycmd 8.2.0.7535` runs (net6.0 app; the image sets
   `DOTNET_ROLL_FORWARD=Major`).
 * frida binding: `getLocalDevice()` → "Local System".
@@ -115,6 +115,67 @@ harness runs them for real rather than skipping:
 Their tooling (WABT 1.0.42, Node's built-in SQLite, TShark, sigrok-cli 0.7.2,
 frida 17.23.2) was already in the image, so no dependency changed for this —
 only `REA_VERSION`.
+
+## REA 7.1.0 (2026-12-10)
+
+`rea-agents` moved 7.0.0 → **7.1.0** (published 2026-12-09 23:54Z). npm `latest`
+and the GitHub releases agree (`gh api repos/morluto/rea/releases` → the
+`rea-agents-7.1.0` tag, no later release), so `make check-updates` reported
+`NEW REA` and the pin set was re-derived from the release rather than carried
+forward. It ends at **0 actionable / 0 unverifiable**, with five `OUTDATED` rows
+that are upstream-only newer releases waiting for the next REA round by policy
+(Node 24.24.0, uv 0.13.13, pwndbg 2026.10.28, frida 17.31.1, supergateway 4.4.0).
+
+**What moved — the release string, and nothing else.**
+
+* `REA_VERSION` 7.0.0 → **7.1.0** in the `Dockerfile`, `.env.example` (value and
+  the four image tags), `docker-compose.yml` (default plus four image
+  fallbacks), `compose.http.yml`, the `Makefile`'s `TAG_SUFFIX`,
+  `scripts/build.sh` (twice), `scripts/image-name.sh`,
+  `scripts/verify-all-engines.sh`, and the gitignored `.env` that `build.sh`
+  sources — so the content and the tag cannot disagree. Docs that name the tag
+  moved with it (README, `docs/ARCHITECTURE.md`, `docs/IMAGES.md`,
+  `docs/HERMES-MCP.md`, `docs/TROUBLESHOOTING.md`, the example commands in
+  `scripts/verify.sh` / `docker/verify/verify-all.sh`,
+  `scripts/hermes-mcp.yaml`).
+* **No admission moved.** Re-derived from `rea-agents-7.1.0`'s own source and the
+  vendor feed: Ghidra 12.2 (`SUPPORTED_GHIDRA_VERSION`, minor floor 2, Java major
+  **25**), Hopper **6.6.4** (the signed feed did not move; launcher `481d7674…`,
+  35,750,270 bytes), binwalk 3.1.x (3.1.0), unblob 26.6.x (26.6.4), WABT
+  `>=1.0.42 <1.1.0`, jadx-headless-mcp 0.8.0 (`JADX_RELEASE`, JAR sha256
+  unchanged), mitmproxy 12.3.1, pwntools 4.15.0, apktool floor 2.7.0 (held on
+  2.12.1), Wakaru 1.13.x (1.14.0, `664fa067…`), yara 4.x. Every gated row still
+  *shows* the admitted value it verifies — none went quiet behind an `ok`.
+* `engines.node` is unchanged (`^22.23.4 || ^24.22.1 || >=26.12.1`), so Node
+  stays 24.22.3; 24.24.0 is newer upstream and waits for the next REA round.
+
+**The catalog grew: 274 → 285 MCP tools, 217 → 228 CLI commands, 6 prompts; the
+bundled skill is still version 63** (285 tools inside it — the counter moved
+while the version number did not). Read from `rea doctor --json` in the image
+(`identity.catalog.counts`, `identity.expected_skill_version`) and from
+`/usr/local/lib/node_modules/rea-agents/skills/reverse-engineer-anything/SKILL.md`
+(`version: "63"`, `tool_count: 285`), not from the release notes. The installed
+client-side skill was resynced by a 3-way merge with the **7.0.0 package** as
+base — `SKILL.md` and `connection-and-recovery.md` changed on both sides,
+`desktop-build.md` and `native-and-artifacts.md` upstream only — so this
+repository's local additions survive (the IoT-cloud route, the Android
+API-recovery pointer, the licence/keygen section and its reference).
+
+**No harness change was needed, and that is a result rather than an assumption.**
+7.1.0's breaking changes are output shapes this harness does not assert on:
+retained summaries for `inspect_pe_imports` / `inspect_pe_resources` /
+`inspect_deb_package` (none is checked), the `{summary, delivery}`
+`structuredContent` envelope, the `read_bytes` 1 MiB cap, `retry` →
+`retry_class`, `inspect_evtx_archive`'s required `page`,
+`inspect_managed_*` requiring `path` on every call (the harness passes the DLL
+path each time), the `execute_rizin_command` `asm_bits` set, the Xtensa
+literal-pool refusal, and the Windows path-segment refusal. The four runs
+confirm it: every count is identical to the 7.0.0 round.
+
+Counts for the 7.1.0 round: **`all` 123/0/3 · `ghidra` 111/0/8 · `hopper`
+104/0/7 · `ida` 96/0/11** (passed/failed/skipped), every image exit 0, run ids
+`20261210T092442Z` / `093644Z` / `094835Z` / `095033Z`. Image sizes were
+refreshed with `make sizes` (all 8.86, ghidra 8.74, hopper 8.01, ida 7.89 GiB).
 
 ## REA 7.0.0 (2026-11-30)
 
