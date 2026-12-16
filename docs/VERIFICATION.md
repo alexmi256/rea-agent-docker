@@ -46,10 +46,11 @@ implies — that is the point of the split:
 | `hopper` | `rea-agent-hopper` | 104 | 0 | 7 | as above **+ the Ghidra multi-arch checks** (not in this image) |
 | `ida` | `rea-agent-ida` | 96 | 0 | 11 | **all native analysis** (no engine bundled — register IDA to enable it), plus the `all` column's skips |
 
-Run ids for the 7.1.0 round: `20261210T092442Z` (all), `20261210T093644Z` (ghidra),
-`20261210T094835Z` (hopper), `20261210T095033Z` (ida) — full per-check logs in
-`work/verify-reports/<run-id>/logs/`, summarised in
-[`docs/verify-engines.txt`](verify-engines.txt). Every image exited 0.
+Run ids for the Hopper feed re-pin round: `20261216T093614Z` (all),
+`20261216T094824Z` (ghidra), `20261216T100020Z` (hopper), `20261216T100219Z`
+(ida) — full per-check logs in `work/verify-reports/<run-id>/logs/`,
+summarised in [`docs/verify-engines.txt`](verify-engines.txt). Every image
+exited 0.
 
 The skip count dropped from 14 (`all`) to 3 with the 6.5.0 bump because the
 previously `main`-only families (sqlite, wasm, go, pcap, signal, frida) are now
@@ -64,7 +65,7 @@ image after the engine split):
   `ghidra-java` accepts a 64-bit JDK 25 or newer).
 * `rea doctor --provider hopper --json` → `healthy: true` on `all` and `hopper`;
   `hopper-version` healthy (the launcher SHA-256 is the one the vendor's signed
-  release feed authenticates - `481d7674…` for the shipped Hopper 6.6.4 demo, and
+  release feed authenticates - `9a811a25…` for the shipped Hopper 6.7.0 demo, and
   the image retains that signed evidence so the check also holds offline),
   `hopper-demo-runtime` healthy with `strategy=direct`.
 * Engine injection works with **no environment at all**: `docker run --rm
@@ -115,6 +116,60 @@ harness runs them for real rather than skipping:
 Their tooling (WABT 1.0.42, Node's built-in SQLite, TShark, sigrok-cli 0.7.2,
 frida 17.23.2) was already in the image, so no dependency changed for this —
 only `REA_VERSION`.
+
+## Hopper feed re-pin: 6.7.0 (2026-12-16, no REA move)
+
+Same trigger as the previous rounds, one Hopper release later: the vendor's
+publisher-signed feed moved its Ubuntu/Mint entry from Hopper 6.6.4 to **6.7.0**
+on 2026-12-15 17:53:42Z (changelog: "Handles X1 slices of FAT binaries shipped
+with macOS 27"), so `make check-updates` reported `BEHIND-REA` on both Hopper
+rows (2 actionable, 0 unknown) while `rea-agents` stayed at 7.1.0 - still the
+newest npm release *and* the newest GitHub tag. No REA bump, no Node move, no
+engine capability change: the images keep `REA_VERSION=7.1.0` and the
+`7.1.0-linux-amd64` tag and are rebuilt in place, exactly as the 6.6.1-6.6.4
+rounds were.
+
+The four pins were re-derived from the feed and then verified **against the
+package, not against the feed's own claim**: `Hopper-6.7.0-Linux-demo.deb` was
+downloaded (35,752,826 bytes, sha1 `a0db3c8a…`), its detached PGP signature
+checked with the vendor key whose primary fingerprint is
+`7C2D73BAFAF5B9A710A69DA1A26DF815099B1BCD` (REA's
+`HOPPER_LINUX_PRIMARY_FINGERPRINT`; good signature from the signing subkey
+`868AD58E…`), and `opt/hopper/bin/Hopper` hashed out of the unpacked package -
+`9a811a25…`, matching the feed's `main_exe_hash`.
+
+| pin | value |
+| --- | --- |
+| `HOPPER_DEMO_VERSION` | `6.7.0` |
+| package | `Hopper-6.7.0-Linux-demo.deb`, 35,752,826 bytes |
+| `HOPPER_DEB_SHA1` | `a0db3c8a0703dcaa6234fdc5e9bf2a35d2cdf607` |
+| `HOPPER_LAUNCHER_SHA256` | `9a811a25b70a70fbef4d80ef321ac5b05e343fc10a7fd6eb4c3a22e2b3156537` |
+
+The build re-checks all four against the live feed, verifies the download (byte
+length + SHA-1) and the installed launcher, and bakes the signed evidence under
+`/home/rea/.cache/rea/hopper-releases/9a811a25…/` (`archive`, `release.json`,
+`public-key.asc`); `rea doctor --provider hopper --json` reports
+`reported_release_version: "6.7.0"`, `launcher_sha256: 9a811a25…`,
+`source: signed_package_cache` on both Hopper-carrying images, and the harness's
+own admission check (`hopper launcher digest is the demo REA's feed admits`)
+passes there too.
+
+Full harness on all four rebuilt images: **`all` 123/0/3 · `ghidra` 111/0/8 ·
+`hopper` 104/0/7 · `ida` 96/0/11** (passed/failed/skipped) - 0 failures, exit 0
+on every image (run ids `20261216T093614Z` / `20261216T094824Z` /
+`20261216T100020Z` / `20261216T100219Z`, full log in
+[`docs/verify-engines.txt`](verify-engines.txt)). Counts are identical to the
+7.1.0 round on every image, the expected result for a package swap that adds no
+capability. `make check-updates` is back to **0 actionable / 0 unknown /
+0 unverifiable**.
+
+Nothing else moved. Node 24.22.3 stays on REA 7.1.0's unchanged `engines.node`
+range; the OUTDATED rows (Node 24.24.0, uv 0.13.16, pwndbg 2026.10.28, frida
+17.32.0, supergateway 4.5.0) are upstream-only newer releases that wait for the
+next REA release by policy, and the REA-admitted helpers (unblob, pwntools,
+apktool, ilspycmd, wakaru) stay on the builds 7.1.0 admits. The installed
+client-side skill is still REA's bundled **v63 / 285 tools**, matching the
+image's own copy.
 
 ## REA 7.1.0 (2026-12-10)
 
@@ -693,6 +748,7 @@ frida 17.25.0, uv 0.13.6, supergateway 4.2.1, mitmproxy 12.3.1, pwndbg
 | `20261013T182120Z` (final full, single image) | **88 passed / 0 failed / 14 skipped, exit 0** before the engine split; checked in at [`docs/verify-summary.txt`](verify-summary.txt) |
 | per-engine full sweep (first, pre-healthcheck-fix images) | all 94/0/14 · ghidra 83/0/18 · hopper 77/0/16 · ida 70/0/19 — **0 failures on all four**; it also caught the leftovers that are now fixed (healthcheck demanding Hopper on every image, `engine.env` shadowed by the `./config` mount, `set -u` aborts on single-engine images) |
 | per-engine full sweep (final images) | see `docs/verify-engines.txt` |
+| **Local per-engine sweep, Hopper feed re-pin (2026-12-16)** | all **123/0/3** · ghidra **111/0/8** · hopper **104/0/7** · ida **96/0/11** — 0 failures on all four, exit 0 on every image; runs `20261216T093614Z` / `20261216T094824Z` / `20261216T100020Z` / `20261216T100219Z`, full log regenerated in [`docs/verify-engines.txt`](verify-engines.txt). `rea-agents` 7.1.0 moved nothing (still newest on npm and GitHub); the trigger was the vendor's signed Hopper feed advancing **6.6.4 → 6.7.0** on 2026-12-15, so the previous pin was refused at run time and by the build layer. The new pin was verified against the **package** rather than the feed's claim: the `.deb`'s detached PGP signature verifies under the vendor key `7C2D73BA…099B1BCD` (REA's primary fingerprint), and `opt/hopper/bin/Hopper` hashed out of the unpacked package equals the feed's `main_exe_hash` (`9a811a25…`). Counts are **identical to the 7.1.0 round on every image**; `doctor` reports `6.7.0` with `source: signed_package_cache`. |
 | **Local per-engine sweep, Hopper feed re-pin (2026-11-21)** | all **121/0/3** · ghidra **109/0/8** · hopper **102/0/7** · ida **94/0/11** — 0 failures on all four, exit 0 on every image; runs `20261121T092222Z` / `20261121T093420Z` / `20261121T094606Z` / `20261121T094801Z`, full log regenerated in [`docs/verify-engines.txt`](verify-engines.txt). `rea-agents` 6.10.1 moved nothing (still newest on npm and GitHub); the trigger was the vendor's signed Hopper feed advancing **6.6.2 → 6.6.3** on 2026-11-20, so the previous pin was refused at run time and by the build layer. The new pin was verified against the **package** rather than the feed's claim: the `.deb`'s detached PGP signature verifies under the vendor key `7C2D73BA…099B1BCD` (REA's primary fingerprint), and `opt/hopper/bin/Hopper` hashed out of the unpacked package equals the feed's `main_exe_hash` (`4d789f44…`). Counts are **identical to the 6.10.1 round on every image**; `doctor` reports `6.6.3` with `source: signed_package_cache`. |
 | **CI, GitHub-hosted runner (quick profile)** | **59 passed / 0 failed / 13 skipped** — run [38474640500](https://github.com/alexmi256/rea-agent-docker/actions/runs/38474640500), ghidra image built on the runner in 8m52s, harness executed as the runner's uid (not the image's), artifact `verification-report-ghidra` uploaded. This run is also the regression test for the two defects CI found: the entrypoint dying on a foreign uid, and the un-gated Hopper state-dir check. |
 | **CI publish run (all four, REA 6.4.0)** | run [38481777484](https://github.com/alexmi256/rea-agent-docker/actions/runs/38481777484) — every engine image built on a hosted runner (ida 10m0s, hopper 9m10s, ghidra 11m42s, all-engines longest), quick harness green on each, then published to `ghcr.io/alexmi256/rea-agent[-ghidra\|-hopper\|-ida]` with tags `6.4.0-linux-amd64` and `latest`. Public access verified independently of the CI log: `docker manifest inspect` on all four tags succeeds **anonymously** (no `ghcr.io` credentials on the machine doing the check). |

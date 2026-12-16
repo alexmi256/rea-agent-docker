@@ -55,18 +55,18 @@ into REA's own cache path so REA can admit the launcher offline:
 The build log prints what it verified:
 
 ```
-vendor feed offers Linux Hopper 6.6.4 (Hopper-6.6.4-Linux-demo.deb, 35750270 bytes)
-Hopper launcher sha256: 481d7674…
-retained publisher-signed Hopper evidence: /home/rea/.cache/rea/hopper-releases/481d7674…
+vendor feed offers Linux Hopper 6.7.0 (Hopper-6.7.0-Linux-demo.deb, 35752826 bytes)
+Hopper launcher sha256: 9a811a25…
+retained publisher-signed Hopper evidence: /home/rea/.cache/rea/hopper-releases/9a811a25…
 ```
 
 ```bash
-# default (public demo 6.6.4 - the build the vendor feed authenticates today)
+# default (public demo 6.7.0 - the build the vendor feed authenticates today)
 make build            # the all-engines image
 make build-hopper     # the Hopper-only image
 
 # licensed package: drop the DEB into vendor/ and rebuild
-cp ~/Downloads/Hopper-6.6.4-Linux.deb vendor/
+cp ~/Downloads/Hopper-6.7.0-Linux.deb vendor/
 scripts/build.sh --engine hopper        # or ENGINE=all / make build
 docker compose --profile hopper up -d rea-hopper
 docker compose exec rea-hopper rea doctor --provider hopper --json
