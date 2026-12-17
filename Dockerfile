@@ -34,7 +34,7 @@ FROM ubuntu:24.04 AS rea-agent
 ARG DEBIAN_FRONTEND=noninteractive
 
 # --- pinned upstream versions ------------------------------------------------
-ARG REA_VERSION=7.1.0
+ARG REA_VERSION=7.2.0
 # REA 7.0 keeps 6.10's engines.node range (^22.23.4 || ^24.22.1 || >=26.12.1),
 # so the runtime stays on the 24.x line; 24.22.3 is the current patch there.
 ARG NODE_VERSION=24.22.3

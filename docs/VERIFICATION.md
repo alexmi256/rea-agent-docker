@@ -3,7 +3,7 @@
 Commands:
 
 ```bash
-scripts/verify.sh --image rea-agent-ghidra:7.1.0-linux-amd64   # one engine image
+scripts/verify.sh --image rea-agent-ghidra:7.2.0-linux-amd64   # one engine image
 scripts/verify-all-engines.sh                                  # all four, one table
 make verify ENGINE=hopper                                      # same, via make
 ```
@@ -77,9 +77,9 @@ image after the engine split):
   `ida` → shallow `healthy`, deep reports
   `unhealthy: engine=ida but REA_IDA_MCP_CONFIG is not set`, which is the correct
   answer for an unconfigured, engine-less image.
-* `rea mcp` answers MCP `initialize` (server `rea 7.1.0`, protocol
+* `rea mcp` answers MCP `initialize` (server `rea 7.2.0`, protocol
   `2025-06-18`, capabilities completions/prompts/resources/tools) and advertises
-  **285 tools** on every image (the catalog does not depend on the engine).
+  **288 tools** on every image (the catalog does not depend on the engine).
 * `ilspycmd 8.2.0.7535` runs (net6.0 app; the image sets
   `DOTNET_ROLL_FORWARD=Major`).
 * frida binding: `getLocalDevice()` → "Local System".
@@ -116,6 +116,64 @@ harness runs them for real rather than skipping:
 Their tooling (WABT 1.0.42, Node's built-in SQLite, TShark, sigrok-cli 0.7.2,
 frida 17.23.2) was already in the image, so no dependency changed for this —
 only `REA_VERSION`.
+
+## REA 7.2.0 (2026-12-17)
+
+`rea-agents` moved 7.1.0 → **7.2.0** (published 2026-12-17 01:59Z; the
+`rea-agents-7.2.0` tag and npm `latest` agree). `make check-updates` was 1
+actionable (`NEW REA`) before the bump and reads **0 actionable / 0
+unverifiable** after; the five `OUTDATED` rows (Node 24.24.0, uv 0.13.17,
+pwndbg 2026.10.28, frida 17.32.1, supergateway 4.5.0) are upstream-only newer
+releases that wait for the next REA round by policy.
+
+**What moved — the release string and the bundled skill, and no admission.**
+
+* `REA_VERSION` 7.1.0 → **7.2.0** in the `Dockerfile`, `.env.example` (value and
+  the four image tags), `docker-compose.yml` (default plus four image
+  fallbacks), `compose.http.yml`, the `Makefile`'s `TAG_SUFFIX`,
+  `scripts/build.sh` (twice), `scripts/image-name.sh`,
+  `scripts/verify-all-engines.sh`, and the gitignored `.env` that `build.sh`
+  sources. Docs/examples that name the tag moved with it (README,
+  `docs/ARCHITECTURE.md`, `docs/IMAGES.md`, `docs/HERMES-MCP.md`,
+  `docs/TROUBLESHOOTING.md`, `scripts/verify.sh`, `docker/verify/verify-all.sh`,
+  `scripts/hermes-mcp.yaml`).
+* **No admission moved.** Re-derived from `rea-agents-7.2.0`'s own source and the
+  vendor feed: Ghidra 12.2 (`SUPPORTED_GHIDRA_VERSION`, Java major **25**),
+  Hopper **6.7.0** (signed feed unchanged, launcher `9a811a25…`), binwalk 3.1.x
+  (3.1.0), unblob 26.6.x (26.6.4), WABT `>=1.0.42 <1.1.0`, jadx-headless-mcp
+  0.8.0 (`JADX_RELEASE` sha256 unchanged), mitmproxy 12.3.1, pwntools 4.15.0,
+  apktool floor 2.7.0 (held on 2.12.1), Wakaru 1.13.x (1.14.0, `664fa067…`),
+  yara 4.x (7.2.0 adds YARA-X's `yr` command as an alternative; the image keeps
+  yara 4.5.0), TShark 4.x/5.x (installed 4.2.2). Every gated row still *shows*
+  the admitted value it verifies.
+* `engines.node` is unchanged (`^22.23.4 || ^24.22.1 || >=26.12.1`), so Node
+  stays 24.22.3.
+* **Catalog grew: 285 → 288 MCP tools; the bundled skill moved v63 → v64**
+  (288 tools inside it). Read from `rea doctor --json` in the image and from
+  `/usr/local/lib/node_modules/rea-agents/skills/reverse-engineer-anything/SKILL.md`
+  (`version: "64"`, `tool_count: 288`). The local client skill was resynced by
+  a 3-way merge with the **7.1.0 package** as base — `SKILL.md` and
+  `references/android-applications.md` changed on both sides, the other six
+  changed references plus the new `references/vb6-native-ocx.md` were upstream
+  only — so the local additions survive (the IoT-cloud route, the Android
+  API-recovery pointer, the licence/keygen section and its reference).
+
+**No harness change was needed.** 7.2.0's breaking changes are output shapes
+this harness does not assert on: `--filter-output` decimal-only slice bounds,
+Xtensa `.xtensa.info` requirements, retained-summary delivery for `read_bytes` /
+`inspect_sqlite_database` / `inspect_il2cpp_metadata` budgets,
+`inspect_binary_hardening`'s `max_table_entries`, `inspect_elf_debug_link`'s
+`max_candidate_bytes`, `inspect_plist` Evidence subject identity, the nullable
+`summary.no_exposure_observed_in_assessed_checks`, React Native `.jsbundle` +
+Hermes bytecode in JavaScript analysis, and NuGet removing
+`dependency_groups[].dependencies[].development_dependency`. Every count is
+identical to the 7.1.0 round.
+
+Counts for the 7.2.0 round: **`all` 123/0/3 · `ghidra` 111/0/8 · `hopper`
+104/0/7 · `ida` 96/0/11** (passed/failed/skipped), every image exit 0, run ids
+`20261217T094108Z` / `095312Z` / `100504Z` / `100702Z`; full log in
+[`docs/verify-engines.txt`](verify-engines.txt). Image sizes were refreshed
+with `make sizes` (all 8.91, ghidra 8.79, hopper 8.06, ida 7.94 GiB).
 
 ## Hopper feed re-pin: 6.7.0 (2026-12-16, no REA move)
 
@@ -743,6 +801,7 @@ frida 17.25.0, uv 0.13.6, supergateway 4.2.1, mitmproxy 12.3.1, pwndbg
 
 | Run | Result |
 | --- | ------ |
+| **Local per-engine sweep, REA 7.2.0 (2026-12-17)** | all **123/0/3** · ghidra **111/0/8** · hopper **104/0/7** · ida **96/0/11** — 0 failures on all four, exit 0 on every image; runs `20261217T094108Z` / `20261217T095312Z` / `20261217T100504Z` / `20261217T100702Z`, full log regenerated in [`docs/verify-engines.txt`](verify-engines.txt). `rea-agents` moved **7.1.0 → 7.2.0** (published 2026-12-17 01:59Z; npm `latest` and the tag agree). `make check-updates` is 0 actionable / 0 unverifiable after the bump; no admission moved (Ghidra 12.2 / Java 25, Hopper 6.7.0, binwalk 3.1.0, unblob 26.6.4, WABT 1.0.42, jadx 0.8.0, mitmproxy 12.3.1, pwntools 4.15.0, apktool 2.12.1, Wakaru 1.14.0, yara 4.x; `engines.node` unchanged, Node stays 24.22.3). Catalog **285 → 288** MCP tools (bundled skill **v63 → v64**, 288 tools); the local client skill was resynced by 3-way merge with the 7.1.0 package as base. Counts are identical to the 7.1.0 round — 7.2.0's breaking changes are output shapes the harness does not assert on. |
 | `20261013T165832Z` (quick) | 47 passed / 8 failed / 6 skipped — produced the diagnosis below |
 | `20261013T170107Z` (first full) | 82 passed / 3 failed / 14 skipped; every failure was a harness/fixture defect since fixed: missing `check_rea` command argument, `grep -c` exit status, `binary_overview` string assertions, `file://` browser targets, missing Playwright `executable_path`, and the MCP probe choosing a tool that errors on a directory |
 | `20261013T182120Z` (final full, single image) | **88 passed / 0 failed / 14 skipped, exit 0** before the engine split; checked in at [`docs/verify-summary.txt`](verify-summary.txt) |

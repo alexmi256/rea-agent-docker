@@ -1,42 +1,38 @@
 # Per-engine verification sweep (full harness, one run per engine image)
 #
 # Command: scripts/verify-all-engines.sh
-# Date:    2026-12-16T10:04:02Z (sweep started 2026-12-16T09:36Z)
-# REA:     7.1.0 (rea-agents npm release; 285 MCP tools, matching the bundled skill v63)
+# Date:    2026-12-17T10:09Z (sweep started 2026-12-17T09:41Z)
+# REA:     7.2.0 (rea-agents npm release; 288 MCP tools, matching the bundled skill v64)
 # Images:  rea-agent / -ghidra / -hopper / -ida, linux/amd64, built by scripts/build.sh
 # Result:  0 failures on all four (every skip is conditional and listed below)
 #
-# This is the Hopper feed re-pin of 2026-12-16: the vendor's publisher-signed
-# release feed advanced its Ubuntu/Mint demo from 6.6.4 to **6.7.0** (published
-# 2026-12-15 17:53:42Z, changelog "Handles X1 slices of FAT binaries shipped with
-# macOS 27"), so `make check-updates` reported BEHIND-REA on both Hopper rows
-# while `rea-agents` stayed at 7.1.0 - still the newest npm release, so no REA
-# bump. The four Hopper pins moved with the feed: package
-# Hopper-6.7.0-Linux-demo.deb (35,752,826 bytes, sha1 a0db3c8a...), launcher
-# 9a811a25... (was 481d7674... for 6.6.4). Nothing else in the pin set moved -
-# Ghidra 12.2 / Java 25, Node 24.22.3, binwalk 3.1.0, unblob 26.6.4, WABT 1.0.42,
-# pwntools 4.15.0, mitmproxy 12.3.1, jadx-headless-mcp 0.8.0, apktool 2.12.1 and
-# Wakaru 1.14.0 (664fa067...) all stayed - which is why every count below is
-# identical to the 7.1.0 round.
+# This is the REA 7.2.0 round (published 2026-12-17 01:59Z): `rea-agents` moved
+# 7.1.0 -> 7.2.0. `make check-updates` was 1 actionable (NEW REA) before the
+# bump and reads 0 actionable / 0 unverifiable after. No admission moved: the
+# same Ghidra 12.2 / Java 25, Hopper 6.7.0 (vendor feed unchanged), binwalk
+# 3.1.0, unblob 26.6.4, WABT 1.0.42, jadx-headless-mcp 0.8.0, mitmproxy 12.3.1,
+# pwntools 4.15.0, apktool 2.12.1, Wakaru 1.14.0 (664fa067...) and yara 4.x
+# (now alongside YARA-X's `yr` command) all stayed; the five OUTDATED rows
+# (Node 24.24.0, uv 0.13.17, pwndbg 2026.10.28, frida 17.32.1, supergateway
+# 4.5.0) are upstream-only newer releases waiting for the next REA release by
+# policy, and engines.node is unchanged so Node stays 24.22.3.
 #
-# The harness's own admission check (`hopper launcher digest is the demo REA's
-# feed admits`) passes on both Hopper-carrying images, and `rea doctor
-# --provider hopper --json` reports `reported_release_version: "6.7.0"`,
-# `launcher_sha256: 9a811a25...`, `source: signed_package_cache` - so the baked
-# publisher evidence admits the build offline as well.
+# Catalog 285 -> 288 MCP tools; bundled skill v63 -> v64 (288 tools inside it).
+# The harness ran unmodified: 7.2.0's breaking changes are output shapes it
+# does not assert on (no count changed from the 7.1.0 round).
 #
 # Kernel string redacted for publication; `platform: Linux x86_64` is the fact
 # the checks assert on.
 
 
 ==============================================================
-=== verifying engine: all  (ghcr.io/alexmi256/rea-agent:7.1.0-linux-amd64)
+=== verifying engine: all  (ghcr.io/alexmi256/rea-agent:7.2.0-linux-amd64)
 ==============================================================
-running harness in ghcr.io/alexmi256/rea-agent:7.1.0-linux-amd64 as 10000:10000
+running harness in ghcr.io/alexmi256/rea-agent:7.2.0-linux-amd64 as 10000:10000
 [rea-agent] loaded overrides from /etc/rea/rea.env
 [rea-agent] engine profile: all
-[rea-agent] ready: rea 7.1.0 | node v24.22.3 | user rea
-[1mrea-agent verification[0m  run=20261216T093614Z  out=/work/verify-reports/20261216T093614Z
+[rea-agent] ready: rea 7.2.0 | node v24.22.3 | user rea
+[1mrea-agent verification[0m  run=20261217T094108Z  out=/work/verify-reports/20261217T094108Z
 
 [1m== fixtures ==[0m
 building C fixtures in /tmp/rea-verify/fixtures
@@ -68,7 +64,7 @@ building C fixtures in /tmp/rea-verify/fixtures
   dotnet:     0 Warning(s)
   dotnet:     0 Error(s)
   dotnet: 
-  dotnet: Time Elapsed 00:00:02.07
+  dotnet: Time Elapsed 00:00:02.06
   + dotnet-app/bin/Release/net8.0/VerifyLib.dll
 fixtures ready in /tmp/rea-verify/fixtures
 
@@ -270,7 +266,7 @@ fixtures ready in /tmp/rea-verify/fixtures
   [32mPASS[0m compare command rejects identical artefacts cleanly
 
 [1m== MCP over stdio (docker exec / subprocess) ==[0m
-  [32mPASS[0m mcp initialize + tools/list (285 tools)
+  [32mPASS[0m mcp initialize + tools/list (288 tools)
   [32mPASS[0m mcp tools/call: engine-free tool returned data
   [32mPASS[0m mcp open_binary via ghidra
   [32mPASS[0m mcp analyze_function via ghidra
@@ -278,12 +274,12 @@ fixtures ready in /tmp/rea-verify/fixtures
 [1m== MCP over Streamable HTTP (supergateway bridge) ==[0m
   [32mPASS[0m http bridge initialize (serverInfo over SSE)
 rea-agent verification
-run:       20261216T093614Z
-date:      2026-12-16T09:48:23Z
-image:     ghcr.io/alexmi256/rea-agent:7.1.0-linux-amd64
+run:       20261217T094108Z
+date:      2026-12-17T09:53:12Z
+image:     ghcr.io/alexmi256/rea-agent:7.2.0-linux-amd64
 platform:  Linux x86_64 (kernel string redacted for publication)
 node:      v24.22.3
-rea:       7.1.0
+rea:       7.2.0
 passed:    123
 failed:    0
 skipped:   3
@@ -293,17 +289,17 @@ skipped checks:
   - ida doctor
   - jeb client
 
-[1mreport: /work/verify-reports/20261216T093614Z[0m
+[1mreport: /work/verify-reports/20261217T094108Z[0m
 passed=123 failed=0 skipped=3
 
 ==============================================================
-=== verifying engine: ghidra  (ghcr.io/alexmi256/rea-agent-ghidra:7.1.0-linux-amd64)
+=== verifying engine: ghidra  (ghcr.io/alexmi256/rea-agent-ghidra:7.2.0-linux-amd64)
 ==============================================================
-running harness in ghcr.io/alexmi256/rea-agent-ghidra:7.1.0-linux-amd64 as 10000:10000
+running harness in ghcr.io/alexmi256/rea-agent-ghidra:7.2.0-linux-amd64 as 10000:10000
 [rea-agent] loaded overrides from /etc/rea/rea.env
 [rea-agent] engine profile: ghidra
-[rea-agent] ready: rea 7.1.0 | node v24.22.3 | user rea
-[1mrea-agent verification[0m  run=20261216T094824Z  out=/work/verify-reports/20261216T094824Z
+[rea-agent] ready: rea 7.2.0 | node v24.22.3 | user rea
+[1mrea-agent verification[0m  run=20261217T095312Z  out=/work/verify-reports/20261217T095312Z
 
 [1m== fixtures ==[0m
 building C fixtures in /tmp/rea-verify/fixtures
@@ -335,7 +331,7 @@ building C fixtures in /tmp/rea-verify/fixtures
   dotnet:     0 Warning(s)
   dotnet:     0 Error(s)
   dotnet: 
-  dotnet: Time Elapsed 00:00:02.06
+  dotnet: Time Elapsed 00:00:02.04
   + dotnet-app/bin/Release/net8.0/VerifyLib.dll
 fixtures ready in /tmp/rea-verify/fixtures
 
@@ -530,7 +526,7 @@ fixtures ready in /tmp/rea-verify/fixtures
   [32mPASS[0m compare command rejects identical artefacts cleanly
 
 [1m== MCP over stdio (docker exec / subprocess) ==[0m
-  [32mPASS[0m mcp initialize + tools/list (285 tools)
+  [32mPASS[0m mcp initialize + tools/list (288 tools)
   [32mPASS[0m mcp tools/call: engine-free tool returned data
   [32mPASS[0m mcp open_binary via ghidra
   [32mPASS[0m mcp analyze_function via ghidra
@@ -538,12 +534,12 @@ fixtures ready in /tmp/rea-verify/fixtures
 [1m== MCP over Streamable HTTP (supergateway bridge) ==[0m
   [32mPASS[0m http bridge initialize (serverInfo over SSE)
 rea-agent verification
-run:       20261216T094824Z
-date:      2026-12-16T10:00:19Z
-image:     ghcr.io/alexmi256/rea-agent-ghidra:7.1.0-linux-amd64
+run:       20261217T095312Z
+date:      2026-12-17T10:05:03Z
+image:     ghcr.io/alexmi256/rea-agent-ghidra:7.2.0-linux-amd64
 platform:  Linux x86_64 (kernel string redacted for publication)
 node:      v24.22.3
-rea:       7.1.0
+rea:       7.2.0
 passed:    111
 failed:    0
 skipped:   8
@@ -558,17 +554,17 @@ skipped checks:
   - jeb client
   - hopper application-support dir
 
-[1mreport: /work/verify-reports/20261216T094824Z[0m
+[1mreport: /work/verify-reports/20261217T095312Z[0m
 passed=111 failed=0 skipped=8
 
 ==============================================================
-=== verifying engine: hopper  (ghcr.io/alexmi256/rea-agent-hopper:7.1.0-linux-amd64)
+=== verifying engine: hopper  (ghcr.io/alexmi256/rea-agent-hopper:7.2.0-linux-amd64)
 ==============================================================
-running harness in ghcr.io/alexmi256/rea-agent-hopper:7.1.0-linux-amd64 as 10000:10000
+running harness in ghcr.io/alexmi256/rea-agent-hopper:7.2.0-linux-amd64 as 10000:10000
 [rea-agent] loaded overrides from /etc/rea/rea.env
 [rea-agent] engine profile: hopper
-[rea-agent] ready: rea 7.1.0 | node v24.22.3 | user rea
-[1mrea-agent verification[0m  run=20261216T100020Z  out=/work/verify-reports/20261216T100020Z
+[rea-agent] ready: rea 7.2.0 | node v24.22.3 | user rea
+[1mrea-agent verification[0m  run=20261217T100504Z  out=/work/verify-reports/20261217T100504Z
 
 [1m== fixtures ==[0m
 building C fixtures in /tmp/rea-verify/fixtures
@@ -600,7 +596,7 @@ building C fixtures in /tmp/rea-verify/fixtures
   dotnet:     0 Warning(s)
   dotnet:     0 Error(s)
   dotnet: 
-  dotnet: Time Elapsed 00:00:02.09
+  dotnet: Time Elapsed 00:00:02.06
   + dotnet-app/bin/Release/net8.0/VerifyLib.dll
 fixtures ready in /tmp/rea-verify/fixtures
 
@@ -785,7 +781,7 @@ fixtures ready in /tmp/rea-verify/fixtures
   [32mPASS[0m compare command rejects identical artefacts cleanly
 
 [1m== MCP over stdio (docker exec / subprocess) ==[0m
-  [32mPASS[0m mcp initialize + tools/list (285 tools)
+  [32mPASS[0m mcp initialize + tools/list (288 tools)
   [32mPASS[0m mcp tools/call: engine-free tool returned data
   [32mPASS[0m mcp open_binary via hopper
   [32mPASS[0m mcp analyze_function via hopper
@@ -793,12 +789,12 @@ fixtures ready in /tmp/rea-verify/fixtures
 [1m== MCP over Streamable HTTP (supergateway bridge) ==[0m
   [32mPASS[0m http bridge initialize (serverInfo over SSE)
 rea-agent verification
-run:       20261216T100020Z
-date:      2026-12-16T10:02:18Z
-image:     ghcr.io/alexmi256/rea-agent-hopper:7.1.0-linux-amd64
+run:       20261217T100504Z
+date:      2026-12-17T10:07:02Z
+image:     ghcr.io/alexmi256/rea-agent-hopper:7.2.0-linux-amd64
 platform:  Linux x86_64 (kernel string redacted for publication)
 node:      v24.22.3
-rea:       7.1.0
+rea:       7.2.0
 passed:    104
 failed:    0
 skipped:   7
@@ -812,19 +808,19 @@ skipped checks:
   - IDADIR mount
   - jeb client
 
-[1mreport: /work/verify-reports/20261216T100020Z[0m
+[1mreport: /work/verify-reports/20261217T100504Z[0m
 passed=104 failed=0 skipped=7
 
 ==============================================================
-=== verifying engine: ida  (ghcr.io/alexmi256/rea-agent-ida:7.1.0-linux-amd64)
+=== verifying engine: ida  (ghcr.io/alexmi256/rea-agent-ida:7.2.0-linux-amd64)
 ==============================================================
-running harness in ghcr.io/alexmi256/rea-agent-ida:7.1.0-linux-amd64 as 10000:10000
+running harness in ghcr.io/alexmi256/rea-agent-ida:7.2.0-linux-amd64 as 10000:10000
 [rea-agent] loaded overrides from /etc/rea/rea.env
 [rea-agent] engine profile: ida
 [rea-agent] note: this image bundles no analysis engine. Provide IDA + a registration:
 [rea-agent] note:   /opt/rea/scripts/setup-ida-mcp.sh <idalib|official|sidecar|attached|native>
-[rea-agent] ready: rea 7.1.0 | node v24.22.3 | user rea
-[1mrea-agent verification[0m  run=20261216T100219Z  out=/work/verify-reports/20261216T100219Z
+[rea-agent] ready: rea 7.2.0 | node v24.22.3 | user rea
+[1mrea-agent verification[0m  run=20261217T100702Z  out=/work/verify-reports/20261217T100702Z
 
 [1m== fixtures ==[0m
 building C fixtures in /tmp/rea-verify/fixtures
@@ -856,7 +852,7 @@ building C fixtures in /tmp/rea-verify/fixtures
   dotnet:     0 Warning(s)
   dotnet:     0 Error(s)
   dotnet: 
-  dotnet: Time Elapsed 00:00:02.05
+  dotnet: Time Elapsed 00:00:02.03
   + dotnet-app/bin/Release/net8.0/VerifyLib.dll
 fixtures ready in /tmp/rea-verify/fixtures
 
@@ -1038,19 +1034,19 @@ fixtures ready in /tmp/rea-verify/fixtures
   [32mPASS[0m compare command rejects identical artefacts cleanly
 
 [1m== MCP over stdio (docker exec / subprocess) ==[0m
-  [32mPASS[0m mcp initialize + tools/list (285 tools)
+  [32mPASS[0m mcp initialize + tools/list (288 tools)
   [32mPASS[0m mcp tools/call: engine-free tool returned data
   [33mSKIP[0m mcp open_binary/analyze_function - disabled or fixture missing
 
 [1m== MCP over Streamable HTTP (supergateway bridge) ==[0m
   [32mPASS[0m http bridge initialize (serverInfo over SSE)
 rea-agent verification
-run:       20261216T100219Z
-date:      2026-12-16T10:04:02Z
-image:     ghcr.io/alexmi256/rea-agent-ida:7.1.0-linux-amd64
+run:       20261217T100702Z
+date:      2026-12-17T10:08:46Z
+image:     ghcr.io/alexmi256/rea-agent-ida:7.2.0-linux-amd64
 platform:  Linux x86_64 (kernel string redacted for publication)
 node:      v24.22.3
-rea:       7.1.0
+rea:       7.2.0
 passed:    96
 failed:    0
 skipped:   11
@@ -1068,16 +1064,16 @@ skipped checks:
   - hopper application-support dir
   - mcp open_binary/analyze_function
 
-[1mreport: /work/verify-reports/20261216T100219Z[0m
+[1mreport: /work/verify-reports/20261217T100702Z[0m
 passed=96 failed=0 skipped=11
 
 ==============================================================
 === per-engine results
 ==============================================================
 ENGINE   COUNTS                                 EXIT      RUN
-all      passed=123 failed=0 skipped=3          exit=0    20261216T093614Z
-ghidra   passed=111 failed=0 skipped=8          exit=0    20261216T094824Z
-hopper   passed=104 failed=0 skipped=7          exit=0    20261216T100020Z
-ida      passed=96 failed=0 skipped=11          exit=0    20261216T100219Z
+all      passed=123 failed=0 skipped=3          exit=0    20261217T094108Z
+ghidra   passed=111 failed=0 skipped=8          exit=0    20261217T095312Z
+hopper   passed=104 failed=0 skipped=7          exit=0    20261217T100504Z
+ida      passed=96 failed=0 skipped=11          exit=0    20261217T100702Z
 
 all verified engine images passed
